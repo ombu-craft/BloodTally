@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: BloodTally
+## Notes: Records your player kills and deaths to players, with details.
+## Author: Julio
+## Version: 0.11.0
+## SavedVariables: BloodTallyDB
+
+Locale\Locale.lua
+Locale\enUS.lua
+Locale\esES.lua
+Locale\ptBR.lua
+Util.lua
+UnitCache.lua
+Store.lua
+Capture\Kills.lua
+Capture\Deaths.lua
+Capture\Duels.lua
+Capture\Vendetta.lua
+Capture\VendettaNet.lua
+Sync.lua
+UI\Themes.lua
+UI\Window.lua
+UI\Minimap.lua
+Core.lua

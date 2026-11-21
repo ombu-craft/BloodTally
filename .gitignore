@@ -1,0 +1,4 @@
+# Only the addon source code is versioned.
+/*
+!/.gitignore
+!/BloodTally/
