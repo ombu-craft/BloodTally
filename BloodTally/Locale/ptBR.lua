@@ -18,6 +18,8 @@ KB.locales.pt = {
     unknown = "Desconhecido",
     info_level = "nível %d", info_honor = "honra %d", info_blow = "golpe final: %s",
     info_unidentified = "vítima não identificada", info_assists = "Também atacaram você: %s",
+    card_scope = "mundo aberto", card_tip_title = "Seus totais em mundo aberto",
+    card_tip = "Todas as guildas em que você esteve, só mundo aberto (sem campos de batalha). Inclui kills e mortes de antes de instalar o addon. A classificação conta só a guilda atual e deixa isso de fora, então os números podem ser diferentes.",
     info_myguild = "Sua guilda na época: %s", info_noguild = "Você não tinha guilda na época",
 
     empty_records = "Ainda não há registros. Hora de conseguir kills!",

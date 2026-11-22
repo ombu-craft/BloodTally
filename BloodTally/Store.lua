@@ -73,51 +73,88 @@ function Store.RegisterCharacter()
     BloodTallyDB.characters[guid] = c
 end
 
--- Kills made before the addon was installed ---------------------------------------
--- The client keeps an account-side "World Honorable Kills" statistic (id 381) that
--- counts open-world kills only (battlegrounds have their own). On the first login
--- we take it as the character's starting kill count, minus the world kills the
--- addon already recorded, so nothing is counted twice. Those kills have no detail
--- and no guild, so they only show in the personal totals, never the leaderboard.
+-- Kills and deaths from before the addon was installed ----------------------------
+-- The client keeps account-side statistics we can start from on the first login:
+--   381  World Honorable Kills (open world only; battlegrounds have their own)
+--  1501  Total deaths from other players (battlegrounds included)
+-- Deaths in each battleground are separate statistics (56 Warsong Gulch, 57 Alterac
+-- Valley, 59 Arathi Basin), so they are subtracted to leave open-world deaths. That
+-- is an estimate: a battleground death that was not caused by a player is also
+-- subtracted, so the figure can be a little low, never inflated.
+-- Whatever the addon already recorded is subtracted too, so nothing counts twice.
+-- These have no detail and no guild, so they only show in the personal totals,
+-- never in the leaderboard.
 
 local WORLD_HK_STAT = 381
+local PLAYER_DEATHS_STAT = 1501
+local BG_DEATH_STATS = { 56, 57, 59 }
 
-local function readWorldHK()
+local function readStat(id)
     if not GetStatistic then return nil end
-    local ok, v = pcall(GetStatistic, WORLD_HK_STAT)
+    local ok, v = pcall(GetStatistic, id)
     if not ok then return nil end
     v = KB.safe(v)
     if v == "--" then return 0 end   -- the client shows "--" for an empty statistic
     return tonumber(v)
 end
 
-local function recordedWorldKills(guid)
+local function recordedWorld(guid, kind)
     local n = 0
     for _, r in ipairs(BloodTallyDB.records) do
-        if r.type == "kill" and r.context == "world" and r.me and r.me.guid == guid then n = n + 1 end
+        if r.type == kind and r.context == "world" and r.me and r.me.guid == guid then n = n + 1 end
     end
     return n
 end
 
--- Kills before the addon, for this character (0 until the seed has been taken).
+local function myChar()
+    return BloodTallyDB.characters[UnitGUID("player")]
+end
+
+-- Kills / deaths before the addon, for this character (0 until the seed is taken).
 function Store.SeedKills()
-    local c = BloodTallyDB.characters[UnitGUID("player")]
+    local c = myChar()
     return c and c.seedKills or 0
 end
 
--- Takes the seed once per character. Statistics load a few seconds after login,
+function Store.SeedDeaths()
+    local c = myChar()
+    return c and c.seedDeaths or 0
+end
+
+-- Takes each seed once per character. Statistics load a few seconds after login,
 -- so a 0 is only trusted on the second try.
 function Store.TakeSeed(attempt)
     local guid = UnitGUID("player")
     local c = guid and BloodTallyDB.characters[guid]
-    if not c or c.seedKills ~= nil then return end
-    local hk = readWorldHK()
-    if (not hk or hk == 0) and (attempt or 1) < 2 then
-        C_Timer.After(15, function() Store.TakeSeed(2) end)
-        return
+    if not c then return end
+    attempt = attempt or 1
+    local retry = false
+    local changed = false
+
+    if c.seedKills == nil then
+        local hk = readStat(WORLD_HK_STAT)
+        if (not hk or hk == 0) and attempt < 2 then
+            retry = true
+        else
+            c.seedKills = math.max(0, (hk or 0) - recordedWorld(guid, "kill"))
+            changed = true
+        end
     end
-    c.seedKills = math.max(0, (hk or 0) - recordedWorldKills(guid))
-    KB.Fire("SEED_TAKEN")
+
+    if c.seedDeaths == nil then
+        local total = readStat(PLAYER_DEATHS_STAT)
+        if (not total or total == 0) and attempt < 2 then
+            retry = true
+        else
+            local bg = 0
+            for _, id in ipairs(BG_DEATH_STATS) do bg = bg + (readStat(id) or 0) end
+            c.seedDeaths = math.max(0, (total or 0) - bg - recordedWorld(guid, "death"))
+            changed = true
+        end
+    end
+
+    if changed then KB.Fire("SEED_TAKEN") end
+    if retry then C_Timer.After(15, function() Store.TakeSeed(2) end) end
 end
 
 -- Increases this character's stats revision (peers keep the highest one).
@@ -209,8 +246,11 @@ function Store.Totals(guild)
             end
         end
     end
-    -- Personal totals also include the kills made before the addon was installed.
-    if guild == nil then t.kills = t.kills + Store.SeedKills() end
+    -- Personal totals also include the kills and deaths from before the install.
+    if guild == nil then
+        t.kills = t.kills + Store.SeedKills()
+        t.deaths = t.deaths + Store.SeedDeaths()
+    end
     return t
 end
 

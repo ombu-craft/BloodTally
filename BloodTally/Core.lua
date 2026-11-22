@@ -166,7 +166,7 @@ SlashCmdList.BLOODTALLY = function(input)
         if rest == "confirm" then
             BloodTallyDB.records = {}
             -- A reset starts from zero: don't let the pre-install seed come back.
-            for _, c in pairs(BloodTallyDB.characters) do c.seedKills = 0 end
+            for _, c in pairs(BloodTallyDB.characters) do c.seedKills = 0; c.seedDeaths = 0 end
             KB.Fire("RECORDS_RESET")
             KB.print(L.reset_done)
         else

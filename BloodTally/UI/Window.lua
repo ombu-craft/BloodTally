@@ -152,7 +152,9 @@ local function updateCards()
     local t = KB.Store.Totals()
     local kd = ("%.2f"):format(t.deaths > 0 and t.kills / t.deaths or t.kills)
     cards.kills.value:SetText(t.kills)
+    cards.kills.sub:SetText(L.card_scope)
     cards.deaths.value:SetText(t.deaths)
+    cards.deaths.sub:SetText(L.card_scope)
     cards.kd.value:SetText(kd)
     cards.kd.sub:SetText(L.card_duels:format(t.duelWins, t.duelLosses))
     cards.streak.value:SetText(t.streak)
@@ -564,6 +566,17 @@ local function createCards(f)
         sub:SetPoint("BOTTOMRIGHT", -10, 8)
 
         cards[s.key] = { value = value, sub = sub }
+
+        -- These totals are personal: every guild, open world, plus what the game
+        -- counted before the addon was installed. The leaderboard differs.
+        p:EnableMouse(true)
+        p:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:AddLine(L.card_tip_title, 1, 1, 1)
+            GameTooltip:AddLine(L.card_tip, 0.7, 0.7, 0.7, true)
+            GameTooltip:Show()
+        end)
+        p:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end
 end
 

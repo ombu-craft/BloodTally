@@ -18,6 +18,8 @@ KB.locales.es = {
     unknown = "Desconocido",
     info_level = "nivel %d", info_honor = "honor %d", info_blow = "golpe mortal: %s",
     info_unidentified = "víctima no identificada", info_assists = "También te golpearon: %s",
+    card_scope = "mundo abierto", card_tip_title = "Tus totales en mundo abierto",
+    card_tip = "Todas las hermandades en las que estuviste, solo mundo abierto (sin campos de batalla). Incluye kills y muertes de antes de instalar el addon. La clasificación cuenta solo la hermandad actual y las deja fuera, así que sus números pueden diferir.",
     info_myguild = "Tu hermandad entonces: %s", info_noguild = "No tenías hermandad entonces",
 
     empty_records = "Todavía no hay registros. ¡A conseguir kills!",
