@@ -7,13 +7,14 @@ BloodTally records every player you kill and every time another player kills you
 ## Features
 
 - **Records** kills, deaths caused by players, and duels (kept apart): who, class, level, their guild at that moment, zone, time and honor gained.
-- **Guild leaderboard**: all time and this week, with kills, deaths, K/D and best kill streak.
+- **Guild leaderboard**, only while you are in a guild: all time and this week, with kills, deaths, K/D and best kill streak. It counts only kills made while in that guild, from members running the addon. Your full history stays in **My records**, whatever guild you were in. Kills made before installing the addon are added to your personal total (from the game's World Honorable Kills statistic) but not to the leaderboard.
+- **Vendettas**: mark players by hand and get an alert when one shows up near you, with a running score of kills and deaths against them.
 - **Window** with filters, search, sorting and a detail card for each record. Two themes (Blizzard and dark).
 - **English, Spanish and Portuguese (Brazil)**, following the game client by default.
 
 ## Privacy
 
-Only your totals (kills, deaths, best streak, this week's numbers and your character name) are shared with your guild. Individual records, the players you killed, zones and times never leave your computer. Sharing can be turned off with `/btally share off`.
+Only your totals for the guild you are in (kills, deaths, best streak, this week's numbers, your character name and the guild name) are shared with that guild. Individual records, the players you killed, zones and times never leave your computer. Sharing can be turned off with `/btally share off`.
 
 ## Install
 
