@@ -21,6 +21,7 @@ KB.locales.en = {
     unknown = "Unknown",
     info_level = "level %d", info_honor = "honor %d", info_blow = "killing blow: %s",
     info_unidentified = "victim not identified", info_assists = "Also hit you: %s",
+    info_myguild = "Your guild then: %s", info_noguild = "You had no guild then",
 
     -- Window chrome
     empty_records = "No records here yet. Go get some kills.",

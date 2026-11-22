@@ -190,6 +190,9 @@ local function updateDetail()
     if rec.spell then info[#info + 1] = L.info_blow:format(rec.spell) end
     if rec.confidence == "none" then info[#info + 1] = L.info_unidentified end
     if #info > 0 then lines[#lines + 1] = table.concat(info, "  |  ") end
+    -- The guild you were in when it happened (the leaderboard only counts that one).
+    local myGuild = rec.me and rec.me.guild
+    lines[#lines + 1] = myGuild and L.info_myguild:format(myGuild) or L.info_noguild
     if rec.assists and #rec.assists > 0 then
         local names = {}
         for _, a in ipairs(rec.assists) do names[#names + 1] = a.name or "?" end

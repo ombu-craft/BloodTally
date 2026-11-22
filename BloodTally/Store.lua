@@ -228,7 +228,8 @@ function Store.Query(typeFilter, text)
             local match = true
             if text and text ~= "" then
                 local o = r.other or {}
-                local hay = ((o.name or "") .. " " .. (o.guild or "") .. " " .. (r.zone or "")):lower()
+                local hay = ((o.name or "") .. " " .. (o.guild or "") .. " " .. (r.zone or "")
+                    .. " " .. (r.me.guild or "")):lower()
                 match = hay:find(text, 1, true) ~= nil
             end
             if match then out[#out + 1] = r end

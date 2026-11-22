@@ -18,6 +18,7 @@ KB.locales.es = {
     unknown = "Desconocido",
     info_level = "nivel %d", info_honor = "honor %d", info_blow = "golpe mortal: %s",
     info_unidentified = "víctima no identificada", info_assists = "También te golpearon: %s",
+    info_myguild = "Tu hermandad entonces: %s", info_noguild = "No tenías hermandad entonces",
 
     empty_records = "Todavía no hay registros. ¡A conseguir kills!",
     search_hint = "Buscar jugador, hermandad o zona...",
