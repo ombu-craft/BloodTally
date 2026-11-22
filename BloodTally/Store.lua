@@ -129,14 +129,23 @@ function Store.AddRecord(rec)
     return rec
 end
 
+-- Name of the guild the player is in right now (nil when guildless).
+function KB.CurrentGuild()
+    return (GetGuildInfo("player"))
+end
+
 -- Totals for the current character, computed from the records.
-function Store.Totals()
+-- guild == nil: every open-world record ("My records", whatever guild the
+-- character was in). guild == "Name": only records made while in that guild
+-- (what the leaderboard counts), including streaks and weekly numbers.
+function Store.Totals(guild)
     local guid = UnitGUID("player")
     local t = { kills = 0, deaths = 0, duelWins = 0, duelLosses = 0, streak = 0, bestStreak = 0,
                 weekKills = 0, weekDeaths = 0 }
     local thisWeek = KB.WeekKey()
     for _, r in ipairs(BloodTallyDB.records) do
-        if r.me and r.me.guid == guid and r.context == "world" then
+        if r.me and r.me.guid == guid and r.context == "world"
+            and (guild == nil or r.me.guild == guild) then
             local inWeek = KB.WeekKey(r.ts) == thisWeek
             if r.type == "kill" then
                 t.kills = t.kills + 1
