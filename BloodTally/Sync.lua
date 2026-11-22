@@ -52,9 +52,14 @@ local function enqueue(text)
     end
 end
 
+-- The leaderboard only counts records made while in the current guild. With no
+-- guild (or guild info not loaded yet) "" matches nothing, so we never leak
+-- unfiltered totals.
 local function ownEntry()
-    local t = KB.Store.Totals()
+    local guild = KB.CurrentGuild()
+    local t = KB.Store.Totals(guild or "")
     return {
+        guild = guild,
         guid = UnitGUID("player"),
         name = UnitName("player"),
         rev = KB.Store.GetRev(),
@@ -70,6 +75,7 @@ end
 local function encode(e)
     return table.concat({
         "S", e.guid, e.name, e.rev, e.kills, e.deaths, e.weekKey, e.weekKills, e.weekDeaths, e.best,
+        e.guild or "",
     }, "|")
 end
 
@@ -81,6 +87,7 @@ end
 
 local function sendOwn()
     if not IsInGuild() or not Sync.IsSharing() then return end
+    if not KB.CurrentGuild() then return end   -- guild info not loaded yet
     enqueue(encode(ownEntry()))
     lastOwnSend = GetTime()
 end
@@ -158,8 +165,14 @@ local function senderMatches(sender, name)
     return sender == name or sender:find("^" .. name:gsub("%p", "%%%0") .. "[%s%-]") ~= nil
 end
 
-local function handleStats(sender, _, guid, name, rev, kills, deaths, weekKey, wk, wd, best)
+local function handleStats(sender, _, guid, name, rev, kills, deaths, weekKey, wk, wd, best, guild)
     if not KB.isPlayerGUID(guid) or guid == UnitGUID("player") then return end
+    -- Newer clients tag their totals with the guild they were counted in; ignore
+    -- ones counted in another guild. Older clients send no tag (accepted as is).
+    if type(guild) == "string" and guild ~= "" and guild ~= KB.CurrentGuild() then
+        KB.Count("sync_other_guild")
+        return
+    end
     if type(name) ~= "string" or name == "" or #name > 40 then return end
     if not senderMatches(sender, name) then
         KB.Count("sync_name_mismatch")
@@ -284,6 +297,25 @@ end
 
 -- Triggers --------------------------------------------------------------------
 
+-- Joined, left or switched guild: the board belongs to the guild it was built in,
+-- and our own counted totals change, so the revision is bumped to make peers
+-- accept the new numbers.
+local function checkGuildChange()
+    local guild = KB.CurrentGuild()
+    if guild and BloodTallyDB.boardGuild ~= guild then
+        BloodTallyDB.board = {}
+        BloodTallyDB.boardGuild = guild
+        KB.Store.BumpRev()
+        KB.Fire("BOARD_UPDATED")
+        scheduleSend(2)
+    end
+end
+
+KB.On("PLAYER_GUILD_UPDATE", function(unit)
+    if unit and unit ~= "player" then return end
+    C_Timer.After(3, checkGuildChange)   -- guild info arrives a moment later
+end)
+
 KB.Register("RECORD_ADDED", function(rec)
     if (rec.type == "kill" or rec.type == "death") and rec.context == "world" then
         KB.Store.BumpRev()
@@ -303,12 +335,13 @@ KB.On("PLAYER_LOGIN", function()
 
     -- Guild info loads a little after login. Wipe the board if the guild changed.
     C_Timer.After(9, function()
-        local guild = GetGuildInfo("player")
-        if guild and BloodTallyDB.boardGuild ~= guild then
-            BloodTallyDB.board = {}
-            BloodTallyDB.boardGuild = guild
-            KB.Fire("BOARD_UPDATED")
+        -- Totals are now counted per guild: bump the revision once so peers
+        -- accept the recomputed numbers.
+        if BloodTallyDB.syncSchema ~= 2 then
+            BloodTallyDB.syncSchema = 2
+            KB.Store.BumpRev()
         end
+        checkGuildChange()
     end)
 
     C_Timer.After(10 + math.random() * 8, function()
