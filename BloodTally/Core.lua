@@ -9,6 +9,8 @@ end)
 
 KB.On("PLAYER_LOGIN", function()
     KB.Store.RegisterCharacter()
+    -- Statistics load a few seconds after login.
+    C_Timer.After(6, function() KB.Store.TakeSeed(1) end)
     KB.print(L.msg_loaded)
 
     -- One-time notice about what is shared (privacy).
@@ -163,6 +165,8 @@ SlashCmdList.BLOODTALLY = function(input)
     elseif cmd == "reset" then
         if rest == "confirm" then
             BloodTallyDB.records = {}
+            -- A reset starts from zero: don't let the pre-install seed come back.
+            for _, c in pairs(BloodTallyDB.characters) do c.seedKills = 0 end
             KB.Fire("RECORDS_RESET")
             KB.print(L.reset_done)
         else

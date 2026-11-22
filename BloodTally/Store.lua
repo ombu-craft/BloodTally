@@ -73,6 +73,53 @@ function Store.RegisterCharacter()
     BloodTallyDB.characters[guid] = c
 end
 
+-- Kills made before the addon was installed ---------------------------------------
+-- The client keeps an account-side "World Honorable Kills" statistic (id 381) that
+-- counts open-world kills only (battlegrounds have their own). On the first login
+-- we take it as the character's starting kill count, minus the world kills the
+-- addon already recorded, so nothing is counted twice. Those kills have no detail
+-- and no guild, so they only show in the personal totals, never the leaderboard.
+
+local WORLD_HK_STAT = 381
+
+local function readWorldHK()
+    if not GetStatistic then return nil end
+    local ok, v = pcall(GetStatistic, WORLD_HK_STAT)
+    if not ok then return nil end
+    v = KB.safe(v)
+    if v == "--" then return 0 end   -- the client shows "--" for an empty statistic
+    return tonumber(v)
+end
+
+local function recordedWorldKills(guid)
+    local n = 0
+    for _, r in ipairs(BloodTallyDB.records) do
+        if r.type == "kill" and r.context == "world" and r.me and r.me.guid == guid then n = n + 1 end
+    end
+    return n
+end
+
+-- Kills before the addon, for this character (0 until the seed has been taken).
+function Store.SeedKills()
+    local c = BloodTallyDB.characters[UnitGUID("player")]
+    return c and c.seedKills or 0
+end
+
+-- Takes the seed once per character. Statistics load a few seconds after login,
+-- so a 0 is only trusted on the second try.
+function Store.TakeSeed(attempt)
+    local guid = UnitGUID("player")
+    local c = guid and BloodTallyDB.characters[guid]
+    if not c or c.seedKills ~= nil then return end
+    local hk = readWorldHK()
+    if (not hk or hk == 0) and (attempt or 1) < 2 then
+        C_Timer.After(15, function() Store.TakeSeed(2) end)
+        return
+    end
+    c.seedKills = math.max(0, (hk or 0) - recordedWorldKills(guid))
+    KB.Fire("SEED_TAKEN")
+end
+
 -- Increases this character's stats revision (peers keep the highest one).
 function Store.BumpRev()
     local guid = UnitGUID("player")
@@ -162,6 +209,8 @@ function Store.Totals(guild)
             end
         end
     end
+    -- Personal totals also include the kills made before the addon was installed.
+    if guild == nil then t.kills = t.kills + Store.SeedKills() end
     return t
 end
 
