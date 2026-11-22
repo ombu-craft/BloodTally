@@ -44,7 +44,7 @@ KB.locales.es = {
     board_count_one = "1 miembro reportando", board_count_many = "%d miembros reportando",
     board_not_in_guild = "Únete a una hermandad para ver la clasificación.",
     board_waiting = "Esperando a otros miembros de la hermandad con BloodTally. Usa Sincronizar para pedirles los datos.",
-    board_note = "Los totales vienen de los miembros de la hermandad que usan BloodTally. Los desconectados muestran sus últimos datos conocidos.",
+    board_note = "Solo cuentan las kills hechas dentro de esta hermandad. Los totales vienen de los miembros que usan BloodTally; los desconectados muestran sus últimos datos conocidos.",
     board_line = "%d. %s%s  kills %d  muertes %d",
 
     msg_loaded = "cargado. Escribe /btally para ver los comandos.",

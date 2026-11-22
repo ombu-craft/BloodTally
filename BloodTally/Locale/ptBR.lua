@@ -44,7 +44,7 @@ KB.locales.pt = {
     board_count_one = "1 membro reportando", board_count_many = "%d membros reportando",
     board_not_in_guild = "Entre em uma guilda para ver a classificação.",
     board_waiting = "Aguardando outros membros da guilda com o BloodTally. Use Sincronizar para pedir os dados.",
-    board_note = "Os totais vêm dos membros da guilda que usam o BloodTally. Membros offline mostram os últimos dados conhecidos.",
+    board_note = "Só contam as kills feitas dentro desta guilda. Os totais vêm dos membros que usam o BloodTally; membros offline mostram os últimos dados conhecidos.",
     board_line = "%d. %s%s  kills %d  mortes %d",
 
     msg_loaded = "carregado. Digite /btally para ver os comandos.",

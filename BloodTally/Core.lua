@@ -107,6 +107,7 @@ SlashCmdList.BLOODTALLY = function(input)
             KB.print(L.share_status:format(word))
         end
     elseif cmd == "board" then
+        if not IsInGuild() then KB.print(L.board_not_in_guild) return end
         local list = KB.Sync.GetBoard(rest == "week" and "week" or "all")
         table.sort(list, function(a, b)
             if a.kills ~= b.kills then return a.kills > b.kills end

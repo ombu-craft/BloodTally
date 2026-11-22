@@ -50,7 +50,7 @@ KB.locales.en = {
     board_count_one = "1 member reporting", board_count_many = "%d members reporting",
     board_not_in_guild = "Join a guild to see a leaderboard.",
     board_waiting = "Waiting for other guild members running BloodTally. Use Sync now to ask them.",
-    board_note = "Totals come from guild members running BloodTally. Offline members show their last known stats.",
+    board_note = "Only kills made while in this guild count. Totals come from members running BloodTally; offline members show their last known stats.",
     board_line = "%d. %s%s  kills %d  deaths %d",
 
     -- Chat messages

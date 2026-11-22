@@ -299,7 +299,8 @@ local function boardSortValue(e, key)
 end
 
 local function refreshBoard()
-    local list = KB.Sync.GetBoard(state.period)
+    -- The leaderboard only exists inside a guild; without one show just the notice.
+    local list = IsInGuild() and KB.Sync.GetBoard(state.period) or {}
 
     -- Rank is always by kills (ties broken by K/D), whatever column is sorted.
     table.sort(list, function(a, b)
@@ -348,7 +349,9 @@ local function refreshBoard()
     local inGuild = IsInGuild()
     boardEmpty:SetShown(not inGuild)
     local countLabel = (#list == 1) and L.board_count_one or L.board_count_many:format(#list)
-    boardCount:SetText(inGuild and (countLabel .. "  (" .. L.wheel_hint .. ")") or "")
+    local guildName = inGuild and KB.CurrentGuild()
+    boardCount:SetText(inGuild and ((guildName and (guildName .. ": ") or "") .. countLabel
+        .. "  (" .. L.wheel_hint .. ")") or "")
     local sharing = KB.Sync.IsSharing()
     local note = L.board_note
     if not sharing then
