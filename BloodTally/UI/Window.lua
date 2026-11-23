@@ -22,8 +22,9 @@ local COLS = {
     { key = "date",  label = "col_when",   w = 84 },
     { key = "type",  label = "col_type",   w = 66 },
     { key = "name",  label = "col_player", w = 190 },
-    { key = "guild", label = "col_guild",  w = 170 },
+    { key = "guild", label = "col_guild",  w = 134 },
     { key = "level", label = "col_lvl",    w = 40 },
+    { key = "me",    label = "col_me",     w = 36 },
     { key = "zone",  label = "col_zone",   w = 150 },
 }
 
@@ -132,6 +133,7 @@ local function sortValue(rec, key)
     if key == "name" then return (o.name or ""):lower() end
     if key == "guild" then return (o.guild or ""):lower() end
     if key == "level" then return o.level or 0 end
+    if key == "me" then return rec.me and rec.me.level or 0 end
     if key == "zone" then return (rec.zone or ""):lower() end
     return 0
 end
@@ -187,7 +189,14 @@ local function updateDetail()
     local lines = { date("%d/%m/%Y %H:%M", rec.ts) .. "  -  " .. placeOf(rec) }
     local info = {}
     if o.class then info[#info + 1] = KB.ClassName(o.class) end
-    if o.level then info[#info + 1] = L.info_level:format(o.level) end
+    local myLevel = rec.me and rec.me.level
+    if o.level and myLevel then
+        local diff = o.level - myLevel
+        local text = L.info_level_vs:format(o.level, myLevel, diff > 0 and ("+" .. diff) or tostring(diff))
+        info[#info + 1] = diff > 0 and colored(text, C.gold) or text
+    elseif o.level then
+        info[#info + 1] = L.info_level:format(o.level)
+    end
     if rec.honor then info[#info + 1] = L.info_honor:format(rec.honor) end
     if rec.spell then info[#info + 1] = L.info_blow:format(rec.spell) end
     if rec.confidence == "none" then info[#info + 1] = L.info_unidentified end
@@ -229,6 +238,7 @@ local function fillRow(row, rec)
 
     row.cols.guild:SetText(o.guild or "-")
     row.cols.level:SetText(o.level and tostring(o.level) or "-")
+    row.cols.me:SetText(rec.me and rec.me.level and tostring(rec.me.level) or "-")
     row.cols.zone:SetText(rec.zone or "-")
 
     -- "+V" mark button: only on deaths by an identified player who is not already

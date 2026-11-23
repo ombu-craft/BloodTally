@@ -3,7 +3,7 @@ local ADDON, KB = ...
 -- Spanish (neutral). Missing keys fall back to English.
 KB.locales.es = {
     col_when = "Cuándo", col_type = "Tipo", col_player = "Jugador", col_guild = "Hermandad",
-    col_lvl = "Nv", col_zone = "Zona",
+    col_lvl = "Nv", col_me = "Tú", col_zone = "Zona",
     filter_all = "Todo", filter_kills = "Kills", filter_deaths = "Muertes", filter_duels = "Duelos",
     type_kill = "Kill", type_death = "Muerte", type_duel_win = "Duelo G", type_duel_loss = "Duelo P",
 
@@ -16,6 +16,7 @@ KB.locales.es = {
     detail_hint = "Haz clic en una fila para ver todos los detalles.",
     guild_unknown = "<hermandad desconocida>",
     unknown = "Desconocido",
+    info_level_vs = "nivel %d (tú %d, %s)",
     info_level = "nivel %d", info_honor = "honor %d", info_blow = "golpe mortal: %s",
     info_unidentified = "víctima no identificada", info_assists = "También te golpearon: %s",
     card_scope = "mundo abierto", card_tip_title = "Tus totales en mundo abierto",

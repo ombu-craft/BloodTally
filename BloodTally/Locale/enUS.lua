@@ -3,7 +3,7 @@ local ADDON, KB = ...
 KB.locales.en = {
     -- Records list columns and filters
     col_when = "When", col_type = "Type", col_player = "Player", col_guild = "Guild",
-    col_lvl = "Lvl", col_zone = "Zone",
+    col_lvl = "Lvl", col_me = "You", col_zone = "Zone",
     filter_all = "All", filter_kills = "Kills", filter_deaths = "Deaths", filter_duels = "Duels",
     type_kill = "Kill", type_death = "Death", type_duel_win = "Duel W", type_duel_loss = "Duel L",
 
@@ -19,6 +19,7 @@ KB.locales.en = {
     detail_hint = "Click a row to see the full details.",
     guild_unknown = "<guild unknown>",
     unknown = "Unknown",
+    info_level_vs = "level %d (you %d, %s)",
     info_level = "level %d", info_honor = "honor %d", info_blow = "killing blow: %s",
     info_unidentified = "victim not identified", info_assists = "Also hit you: %s",
     card_scope = "open world", card_tip_title = "Your open-world totals",
