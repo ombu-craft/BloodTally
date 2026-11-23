@@ -57,6 +57,16 @@ KB.locales.en = {
     board_note = "Only kills made while in this guild count. Totals come from members running BloodTally; offline members show their last known stats.",
     board_line = "%d. %s%s  kills %d  deaths %d",
 
+    -- Welcome window (first run, or /btally welcome)
+    welcome_intro = "Keeps count of your kills and deaths against other players in the open world.",
+    welcome_records = "|cffffd100My Records:|r your full history, whatever guild you were in.",
+    welcome_board = "|cffffd100Leaderboard:|r only inside your guild, counting the kills made while in it, with members who also use the addon.",
+    welcome_vendettas = "|cffffd100Vendettas:|r mark whoever keeps killing you and get an alert when they show up.",
+    welcome_share = "Your kill and death totals are shared with your guild so the leaderboard works. You can turn that off in Settings.",
+    welcome_cmd = "Type /btally to open the window, /btally help for every command.",
+    welcome_ok = "Got it", welcome_settings = "Open settings",
+    help_welcome = "show the welcome window again",
+
     -- Chat messages
     msg_loaded = "loaded. Type /btally for commands.",
     help_title = "commands:",

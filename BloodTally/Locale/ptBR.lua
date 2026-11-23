@@ -51,7 +51,16 @@ KB.locales.pt = {
     board_note = "Só contam as kills feitas dentro desta guilda. Os totais vêm dos membros que usam o BloodTally; membros offline mostram os últimos dados conhecidos.",
     board_line = "%d. %s%s  kills %d  mortes %d",
 
-    msg_loaded = "carregado. Digite /btally para ver os comandos.",
+    welcome_intro = "Conta suas kills e mortes contra outros jogadores no mundo aberto.",
+    welcome_records = "|cffffd100Meus registros:|r todo o seu histórico, em qualquer guilda em que estivesse.",
+    welcome_board = "|cffffd100Classificação:|r só dentro da sua guilda, com as kills feitas enquanto estava nela, junto dos membros que também usam o addon.",
+    welcome_vendettas = "|cffffd100Vendettas:|r marque quem te mata sempre e receba um aviso quando aparecer.",
+    welcome_share = "Seus totais de kills e mortes são compartilhados com a guilda para a classificação funcionar. Você pode desativar em Ajustes.",
+    welcome_cmd = "Digite /btally para abrir a janela, /btally help para ver todos os comandos.",
+    welcome_ok = "Entendi", welcome_settings = "Abrir ajustes",
+    help_welcome = "mostrar de novo a janela de boas-vindas",
+
+    msg_loaded ="carregado. Digite /btally para ver os comandos.",
     help_title = "comandos:",
     help_open = "abrir ou fechar a janela de registros",
     help_help = "esta lista",

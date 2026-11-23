@@ -22,7 +22,7 @@ Copy the `BloodTally` folder into `World of Warcraft/_retail_/Interface/AddOns/`
 
 ## Commands
 
-`/btally` opens the window. `/btally help` lists everything: `stats`, `list`, `board`, `sync`, `share`, `theme`, `lang`, `scale`, `opacity`.
+`/btally` opens the window. `/btally help` lists everything: `stats`, `list`, `board`, `sync`, `share`, `welcome`, `theme`, `lang`, `scale`, `opacity`.
 
 ## Limitations
 

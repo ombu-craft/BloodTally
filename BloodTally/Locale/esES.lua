@@ -51,7 +51,16 @@ KB.locales.es = {
     board_note = "Solo cuentan las kills hechas dentro de esta hermandad. Los totales vienen de los miembros que usan BloodTally; los desconectados muestran sus últimos datos conocidos.",
     board_line = "%d. %s%s  kills %d  muertes %d",
 
-    msg_loaded = "cargado. Escribe /btally para ver los comandos.",
+    welcome_intro = "Lleva la cuenta de tus kills y muertes contra otros jugadores en mundo abierto.",
+    welcome_records = "|cffffd100Mis registros:|r todo tu historial, en la hermandad que estuvieras.",
+    welcome_board = "|cffffd100Clasificación:|r solo dentro de tu hermandad, con las kills hechas estando en ella, junto a los miembros que también usan el addon.",
+    welcome_vendettas = "|cffffd100Vendettas:|r marca a quien te mata seguido y recibe un aviso cuando aparezca.",
+    welcome_share = "Tus totales de kills y muertes se comparten con tu hermandad para que funcione la clasificación. Puedes desactivarlo en Ajustes.",
+    welcome_cmd = "Escribe /btally para abrir la ventana, /btally help para ver todos los comandos.",
+    welcome_ok = "Entendido", welcome_settings = "Abrir ajustes",
+    help_welcome = "mostrar de nuevo la ventana de bienvenida",
+
+    msg_loaded ="cargado. Escribe /btally para ver los comandos.",
     help_title = "comandos:",
     help_open = "abrir o cerrar la ventana de registros",
     help_help = "esta lista",

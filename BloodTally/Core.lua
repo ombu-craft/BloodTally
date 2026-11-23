@@ -13,11 +13,20 @@ KB.On("PLAYER_LOGIN", function()
     C_Timer.After(6, function() KB.Store.TakeSeed(1) end)
     KB.print(L.msg_loaded)
 
-    -- One-time notice about what is shared (privacy).
+    -- One-time welcome window (it also explains what is shared: privacy). It waits
+    -- for the loading screen to finish and for combat to end.
     local s = BloodTallyDB.settings
-    if not s.shareNoticeShown then
-        s.shareNoticeShown = true
-        KB.print(L.share_notice)
+    if not s.welcomeShown then
+        local function tryWelcome()
+            if InCombatLockdown() then
+                C_Timer.After(10, tryWelcome)
+                return
+            end
+            s.welcomeShown = true
+            s.shareNoticeShown = true
+            KB.Window.ShowWelcome()
+        end
+        C_Timer.After(8, tryWelcome)
     end
 end)
 
@@ -57,6 +66,7 @@ local function printHelp()
     local function line(cmd, text) print(("  %-34s %s"):format(cmd, text)) end
     line("/btally", L.help_open)
     line("/btally help", L.help_help)
+    line("/btally welcome", L.help_welcome)
     line("/btally stats", L.help_stats)
     line("/btally list [n]", L.help_list)
     line("/btally announce", L.help_announce)
@@ -80,6 +90,8 @@ SlashCmdList.BLOODTALLY = function(input)
     local cmd, rest = (input or ""):lower():match("^(%S*)%s*(.-)$")
     if cmd == "" or cmd == "show" or cmd == "toggle" then
         KB.Window.Toggle()
+    elseif cmd == "welcome" then
+        KB.Window.ShowWelcome()
     elseif cmd == "help" then
         printHelp()
     elseif cmd == "stats" then

@@ -1239,6 +1239,60 @@ function Window.Toggle()
     if frame:IsShown() then frame:Hide() else frame:Show() end
 end
 
+function Window.OpenSettings()
+    if not frame then build() end
+    state.tab = "settings"
+    frame:Show()
+    refresh()
+end
+
+-- First-run welcome window (also /btally welcome). Rebuilt on every call so it
+-- always uses the current theme and language.
+local welcome
+function Window.ShowWelcome()
+    if welcome then welcome:Hide() end
+    applyTheme()
+    local f = newPanel(UIParent)
+    welcome = f
+    f:SetSize(440, 300)
+    f:SetPoint("CENTER", 0, 80)
+    f:SetFrameStrata("DIALOG")
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:SetClampedToScreen(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+
+    local title = newFS(f, 16, C.gold, "LEFT")
+    title:SetPoint("TOPLEFT", 20, -18)
+    title:SetText("BloodTally  " .. colored("v" .. KB.Version(), C.muted))
+
+    local body = newFS(f, 12, C.text, "LEFT")
+    body:SetPoint("TOPLEFT", 20, -50)
+    body:SetWidth(400)
+    body:SetSpacing(4)
+    body:SetText(table.concat({
+        L.welcome_intro, "",
+        L.welcome_records, L.welcome_board, L.welcome_vendettas, "",
+        L.welcome_share, "",
+        L.welcome_cmd,
+    }, "\n"))
+    f:SetHeight(math.max(240, body:GetStringHeight() + 110))
+
+    local ok = newButton(f, L.welcome_ok, 130, 26)
+    ok:SetPoint("BOTTOMLEFT", 20, 16)
+    ok:SetScript("OnClick", function() f:Hide() end)
+    local opts = newButton(f, L.welcome_settings, 150, 26)
+    opts:SetPoint("BOTTOMRIGHT", -20, 16)
+    opts:SetScript("OnClick", function() f:Hide(); Window.OpenSettings() end)
+
+    -- UISpecialFrames needs a global name (Escape closes it); register it once.
+    if not _G.BloodTallyWelcomeFrame then tinsert(UISpecialFrames, "BloodTallyWelcomeFrame") end
+    _G.BloodTallyWelcomeFrame = f
+    f:Show()
+end
+
 -- Switches theme. The old window is hidden and a new one is built.
 function Window.Rebuild()
     if not frame then return end
