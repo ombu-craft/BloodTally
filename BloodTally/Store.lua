@@ -166,6 +166,18 @@ function Store.BumpRev()
     return c.rev
 end
 
+-- Random id of this installation's data for this character. Peers use it to tell
+-- "same data, older message" apart from "new install / other PC, revision restarted".
+function Store.GetInstance()
+    local guid = UnitGUID("player")
+    local c = guid and BloodTallyDB.characters[guid]
+    if not c then return "" end
+    if not c.inst then
+        c.inst = string.format("%x%x", time() % 0xFFFFFF, math.random(0, 0xFFFFFF))
+    end
+    return c.inst
+end
+
 function Store.GetRev()
     local guid = UnitGUID("player")
     local c = guid and BloodTallyDB.characters[guid]

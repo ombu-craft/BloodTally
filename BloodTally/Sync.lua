@@ -60,6 +60,7 @@ local function ownEntry()
     local t = KB.Store.Totals(guild or "")
     return {
         guild = guild,
+        inst = KB.Store.GetInstance(),
         guid = UnitGUID("player"),
         name = UnitName("player"),
         rev = KB.Store.GetRev(),
@@ -75,7 +76,7 @@ end
 local function encode(e)
     return table.concat({
         "S", e.guid, e.name, e.rev, e.kills, e.deaths, e.weekKey, e.weekKills, e.weekDeaths, e.best,
-        e.guild or "",
+        e.guild or "", e.inst or "",
     }, "|")
 end
 
@@ -165,7 +166,7 @@ local function senderMatches(sender, name)
     return sender == name or sender:find("^" .. name:gsub("%p", "%%%0") .. "[%s%-]") ~= nil
 end
 
-local function handleStats(sender, _, guid, name, rev, kills, deaths, weekKey, wk, wd, best, guild)
+local function handleStats(sender, _, guid, name, rev, kills, deaths, weekKey, wk, wd, best, guild, inst)
     if not KB.isPlayerGUID(guid) or guid == UnitGUID("player") then return end
     -- Newer clients tag their totals with the guild they were counted in; ignore
     -- ones counted in another guild. Older clients send no tag (accepted as is).
@@ -188,7 +189,11 @@ local function handleStats(sender, _, guid, name, rev, kills, deaths, weekKey, w
 
     local board = BloodTallyDB.board
     local prev = board[guid]
-    if prev and prev.rev >= rev then
+    -- A different instance id means the member's data was reinstalled or moved to
+    -- another PC, so their revision restarted: take the entry whatever its revision.
+    if type(inst) ~= "string" or inst == "" or #inst > 16 or inst:find("[^%x]") then inst = nil end
+    local sameData = not (inst and prev and prev.inst ~= inst)
+    if prev and sameData and prev.rev >= rev then
         -- Same revision = a periodic re-announce: proof the member is still around.
         if prev.rev == rev then prev.receivedAt = time() end
         return
@@ -197,7 +202,7 @@ local function handleStats(sender, _, guid, name, rev, kills, deaths, weekKey, w
     board[guid] = {
         name = name, rev = rev, kills = kills, deaths = deaths,
         weekKey = weekKey, weekKills = wk, weekDeaths = wd, best = best,
-        receivedAt = time(),
+        receivedAt = time(), inst = inst,
     }
     KB.Count("sync_received")
     KB.Fire("BOARD_UPDATED")

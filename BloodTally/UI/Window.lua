@@ -1254,6 +1254,10 @@ KB.Register("RECORD_ADDED", function()
     if frame and frame:IsShown() then refresh() end
 end)
 
+KB.Register("SEED_TAKEN", function()
+    if frame and frame:IsShown() then refresh() end
+end)
+
 KB.Register("VENDETTA_CHANGED", function()
     if frame and frame:IsShown() and (state.tab == "vendettas" or state.tab == "records") then refresh() end
 end)

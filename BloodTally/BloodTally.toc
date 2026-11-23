@@ -2,7 +2,7 @@
 ## Title: BloodTally
 ## Notes: Records your player kills and deaths to players, with details.
 ## Author: Julio
-## Version: 0.12.0
+## Version: 0.12.1
 ## SavedVariables: BloodTallyDB
 
 Locale\Locale.lua
