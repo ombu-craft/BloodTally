@@ -63,7 +63,7 @@ KB.locales.pt = {
     welcome_footer = "Clique numa linha para mudá-la (clique direito volta). Digite /btally para abrir a janela, /btally help para ver todos os comandos.",
     help_welcome = "mostrar de novo a janela de boas-vindas",
 
-    msg_loaded ="carregado. Digite /btally para ver os comandos.",
+    msg_loaded = "carregado. Digite |cffffd100/btally|r para abrir a janela, |cffffd100/btally help|r para ver todos os comandos.",
     msg_updated = "atualizado para |cffffd100v%s|r. Digite |cffffd100/btally news|r para ver as novidades.",
     help_news = "novidades de cada versão",
     news_btn = "Novidades",

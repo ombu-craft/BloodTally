@@ -71,7 +71,7 @@ KB.locales.en = {
     help_welcome = "show the welcome window again",
 
     -- Chat messages
-    msg_loaded = "loaded. Type /btally for commands.",
+    msg_loaded = "loaded. Type |cffffd100/btally|r to open the window, |cffffd100/btally help|r for every command.",
     msg_updated = "updated to |cffffd100v%s|r. Type |cffffd100/btally news|r to see what's new.",
     help_news = "what's new in each version",
     news_btn = "What's new",

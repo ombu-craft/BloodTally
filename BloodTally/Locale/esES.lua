@@ -63,7 +63,7 @@ KB.locales.es = {
     welcome_footer = "Haz clic en una fila para cambiarla (clic derecho vuelve atrás). Escribe /btally para abrir la ventana, /btally help para ver todos los comandos.",
     help_welcome = "mostrar de nuevo la ventana de bienvenida",
 
-    msg_loaded ="cargado. Escribe /btally para ver los comandos.",
+    msg_loaded = "cargado. Escribe |cffffd100/btally|r para abrir la ventana, |cffffd100/btally help|r para ver todos los comandos.",
     msg_updated = "actualizado a |cffffd100v%s|r. Escribe |cffffd100/btally news|r para ver las novedades.",
     help_news = "novedades de cada versión",
     news_btn = "Novedades",
