@@ -64,7 +64,12 @@ KB.locales.es = {
     help_welcome = "mostrar de nuevo la ventana de bienvenida",
 
     msg_loaded ="cargado. Escribe /btally para ver los comandos.",
-    msg_updated = "actualizado a |cffffd100v%s|r. Escribe /btally welcome para volver a ver la bienvenida.",
+    msg_updated = "actualizado a |cffffd100v%s|r. Escribe |cffffd100/btally news|r para ver las novedades.",
+    help_news = "novedades de cada versión",
+    news_btn = "Novedades",
+    intro_tab_welcome = "Bienvenida", intro_tab_news = "Novedades",
+    opt_open_window = "Abrir BloodTally", help_options = "página de BloodTally en Opciones > AddOns del juego", news_new = "NUEVO", news_close = "Cerrar",
+    news_older = "¿Buscas versiones anteriores? El historial completo de cambios está en la página de BloodTally en CurseForge.",
     help_title = "comandos:",
     help_open = "abrir o cerrar la ventana de registros",
     help_help = "esta lista",

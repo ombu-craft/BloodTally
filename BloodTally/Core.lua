@@ -19,8 +19,10 @@ KB.On("PLAYER_LOGIN", function()
     local firstRun = not (s.welcomeShown or s.welcomeVersion)
 
     -- Chat line: "updated to vX" the first login after an update, else "loaded".
-    -- Installs older than lastVersion have none: they count as updated.
+    -- Installs older than lastVersion have none: they count as updated, coming
+    -- from the previous changelog version. newsSince marks what is NEW in /btally news.
     if not firstRun and s.lastVersion ~= version then
+        s.newsSince = s.lastVersion or KB.PreviousVersion(version)
         KB.print(L.msg_updated:format(version))
     else
         KB.print(L.msg_loaded)
@@ -36,7 +38,7 @@ KB.On("PLAYER_LOGIN", function()
             end
             s.welcomeShown = true
             s.shareNoticeShown = true
-            KB.Window.ShowWelcome()
+            KB.Intro.Show("welcome")
         end
         C_Timer.After(8, tryWelcome)
     end
@@ -79,6 +81,8 @@ local function printHelp()
     line("/btally", L.help_open)
     line("/btally help", L.help_help)
     line("/btally welcome", L.help_welcome)
+    line("/btally news", L.help_news)
+    line("/btally options", L.help_options)
     line("/btally stats", L.help_stats)
     line("/btally list [n]", L.help_list)
     line("/btally announce", L.help_announce)
@@ -103,7 +107,11 @@ SlashCmdList.BLOODTALLY = function(input)
     if cmd == "" or cmd == "show" or cmd == "toggle" then
         KB.Window.Toggle()
     elseif cmd == "welcome" then
-        KB.Window.ShowWelcome()
+        KB.Intro.Show("welcome")
+    elseif cmd == "news" then
+        KB.Intro.Show("news")
+    elseif cmd == "options" or cmd == "config" then
+        KB.Options.Open()
     elseif cmd == "help" then
         printHelp()
     elseif cmd == "stats" then

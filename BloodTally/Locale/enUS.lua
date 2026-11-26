@@ -72,7 +72,12 @@ KB.locales.en = {
 
     -- Chat messages
     msg_loaded = "loaded. Type /btally for commands.",
-    msg_updated = "updated to |cffffd100v%s|r. Type /btally welcome to see the welcome window again.",
+    msg_updated = "updated to |cffffd100v%s|r. Type |cffffd100/btally news|r to see what's new.",
+    help_news = "what's new in each version",
+    news_btn = "What's new",
+    intro_tab_welcome = "Welcome", intro_tab_news = "What's new",
+    opt_open_window = "Open BloodTally", help_options = "BloodTally page in the game's Options > AddOns", news_new = "NEW", news_close = "Close",
+    news_older = "Looking for older versions? The full changelog is on BloodTally's CurseForge page.",
     help_title = "commands:",
     help_open = "open or close the records window",
     help_help = "this list",
