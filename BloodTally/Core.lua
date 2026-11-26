@@ -1,6 +1,10 @@
 local ADDON, KB = ...
 local L = KB.L
 
+-- Version of the welcome window. Raise it when the welcome changes enough that
+-- existing players should see it again (1 = first welcome, 2 = redesign).
+KB.WELCOME_VERSION = 2
+
 KB.On("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
     KB.Store.Init()
@@ -13,16 +17,19 @@ KB.On("PLAYER_LOGIN", function()
     C_Timer.After(6, function() KB.Store.TakeSeed(1) end)
     KB.print(L.msg_loaded)
 
-    -- One-time welcome window (it also explains what is shared: privacy). It waits
-    -- for the loading screen to finish and for combat to end.
+    -- Welcome window (it also explains what is shared: privacy). It is shown once
+    -- per WELCOME_VERSION: raise that number to show it again to everyone who
+    -- already has the addon. It waits for the loading screen and for combat to end.
     local s = BloodTallyDB.settings
-    if not s.welcomeShown then
+    local seen = s.welcomeVersion or (s.welcomeShown and 1) or 0   -- welcomeShown: before versions
+    if seen < KB.WELCOME_VERSION then
         local function tryWelcome()
             if InCombatLockdown() then
                 C_Timer.After(10, tryWelcome)
                 return
             end
-            s.welcomeShown = true
+            s.welcomeVersion = KB.WELCOME_VERSION
+            s.welcomeShown = nil
             s.shareNoticeShown = true
             KB.Window.ShowWelcome()
         end
