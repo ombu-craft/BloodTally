@@ -72,6 +72,7 @@ KB.locales.en = {
 
     -- Chat messages
     msg_loaded = "loaded. Type /btally for commands.",
+    msg_updated = "updated to |cffffd100v%s|r. Type /btally welcome to see the welcome window again.",
     help_title = "commands:",
     help_open = "open or close the records window",
     help_help = "this list",

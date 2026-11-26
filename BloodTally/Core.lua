@@ -1,10 +1,6 @@
 local ADDON, KB = ...
 local L = KB.L
 
--- Version of the welcome window. Raise it when the welcome changes enough that
--- existing players should see it again (1 = first welcome, 2 = redesign).
-KB.WELCOME_VERSION = 2
-
 KB.On("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
     KB.Store.Init()
@@ -15,21 +11,30 @@ KB.On("PLAYER_LOGIN", function()
     KB.Store.RegisterCharacter()
     -- Statistics load a few seconds after login.
     C_Timer.After(6, function() KB.Store.TakeSeed(1) end)
-    KB.print(L.msg_loaded)
-
-    -- Welcome window (it also explains what is shared: privacy). It is shown once
-    -- per WELCOME_VERSION: raise that number to show it again to everyone who
-    -- already has the addon. It waits for the loading screen and for combat to end.
     local s = BloodTallyDB.settings
-    local seen = s.welcomeVersion or (s.welcomeShown and 1) or 0   -- welcomeShown: before versions
-    if seen < KB.WELCOME_VERSION then
+    local version = KB.Version()
+
+    -- Welcome window, only on a new install (it also explains what is shared:
+    -- privacy). welcomeVersion was set by 0.12.x builds that re-showed it.
+    local firstRun = not (s.welcomeShown or s.welcomeVersion)
+
+    -- Chat line: "updated to vX" the first login after an update, else "loaded".
+    -- Installs older than lastVersion have none: they count as updated.
+    if not firstRun and s.lastVersion ~= version then
+        KB.print(L.msg_updated:format(version))
+    else
+        KB.print(L.msg_loaded)
+    end
+    s.lastVersion = version
+
+    if firstRun then
+        -- It waits for the loading screen to finish and for combat to end.
         local function tryWelcome()
             if InCombatLockdown() then
                 C_Timer.After(10, tryWelcome)
                 return
             end
-            s.welcomeVersion = KB.WELCOME_VERSION
-            s.welcomeShown = nil
+            s.welcomeShown = true
             s.shareNoticeShown = true
             KB.Window.ShowWelcome()
         end

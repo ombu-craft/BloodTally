@@ -64,6 +64,7 @@ KB.locales.pt = {
     help_welcome = "mostrar de novo a janela de boas-vindas",
 
     msg_loaded ="carregado. Digite /btally para ver os comandos.",
+    msg_updated = "atualizado para |cffffd100v%s|r. Digite /btally welcome para ver de novo as boas-vindas.",
     help_title = "comandos:",
     help_open = "abrir ou fechar a janela de registros",
     help_help = "esta lista",
