@@ -5,7 +5,7 @@ local ADDON, KB = ...
 
 KB.locales = {}
 KB.languages = { "en", "es", "pt" }
-KB.languageNames = { en = "English", es = "Espanol", pt = "Portugues" }
+KB.languageNames = { en = "English", es = "Español", pt = "Português" }
 
 local current = "en"
 

@@ -1246,16 +1246,106 @@ function Window.OpenSettings()
     refresh()
 end
 
--- First-run welcome window (also /btally welcome). Rebuilt on every call so it
--- always uses the current theme and language.
+-- First-run welcome window (also /btally welcome) -------------------------------------
+-- It has its own look (near black, blood red and gold) whatever the window theme: a
+-- banner, the three views, a short list of the choices most players want to make
+-- right away, and a big button to finish. It is rebuilt on every call so its text
+-- follows the language (changing the language in it rebuilds it in place).
+
+local WC = {
+    bg      = { 0.055, 0.04, 0.045 },
+    blood   = { 0.50, 0.05, 0.08 },
+    bloodHi = { 0.78, 0.10, 0.13 },
+    gold    = { 1.00, 0.82, 0.00 },
+    goldDim = { 0.70, 0.54, 0.20 },
+    text    = { 0.93, 0.90, 0.86 },
+    muted   = { 0.62, 0.58, 0.54 },
+}
+local TITLE_FONT = "Fonts\\MORPHEUS.TTF"
+local WELCOME_W = 500
+
+-- Vertical gradient from `top` to `bottom`. The API changed between clients
+-- (colour objects vs. numbers), so the new form is tried first.
+local function gradient(tex, top, topA, bottom, bottomA)
+    tex:SetTexture(FLAT)
+    if CreateColor and pcall(tex.SetGradient, tex, "VERTICAL",
+            CreateColor(bottom[1], bottom[2], bottom[3], bottomA),
+            CreateColor(top[1], top[2], top[3], topA)) then
+        return
+    end
+    if tex.SetGradientAlpha then
+        tex:SetGradientAlpha("VERTICAL", bottom[1], bottom[2], bottom[3], bottomA, top[1], top[2], top[3], topA)
+    else
+        tex:SetColorTexture(top[1], top[2], top[3], topA)
+    end
+end
+
+-- A 1px rectangle `inset` pixels inside `f`.
+local function outline(f, c, a, inset, layer)
+    inset = inset or 0
+    local function edge(p1, x1, y1, p2, x2, y2, w, h)
+        local t = f:CreateTexture(nil, layer or "BORDER")
+        paint(t, c, a)
+        t:SetPoint(p1, x1, y1)
+        t:SetPoint(p2, x2, y2)
+        if w then t:SetWidth(w) end
+        if h then t:SetHeight(h) end
+    end
+    edge("TOPLEFT", inset, -inset, "TOPRIGHT", -inset, -inset, nil, 1)
+    edge("BOTTOMLEFT", inset, inset, "BOTTOMRIGHT", -inset, inset, nil, 1)
+    edge("TOPLEFT", inset, -inset, "BOTTOMLEFT", inset, inset, 1, nil)
+    edge("TOPRIGHT", -inset, -inset, "BOTTOMRIGHT", -inset, inset, 1, nil)
+end
+
+-- Small gold diamond (a rotated square) centred on (x, y) of `f`'s TOPLEFT.
+local function diamond(f, x, y, size)
+    local d = f:CreateTexture(nil, "ARTWORK")
+    paint(d, WC.gold, 1)
+    d:SetSize(size, size)
+    d:SetPoint("CENTER", f, "TOPLEFT", x, y)
+    if d.SetRotation then d:SetRotation(math.rad(45)) end
+    return d
+end
+
+local function wFS(parent, size, color, justify, font, flags)
+    local fs = parent:CreateFontString(nil, "OVERLAY")
+    fs:SetFont(font or FONT, size, flags or "")
+    fs:SetJustifyH(justify or "LEFT")
+    fs:SetTextColor(color[1], color[2], color[3])
+    return fs
+end
+
+local function themeName(id)
+    local text = L["theme_" .. id]
+    if text == "theme_" .. id then text = KB.Themes.list[id].label end
+    return text
+end
+
+-- Next (dir = 1) or previous (dir = -1) entry of `list` after `current`.
+local function cycle(list, current, dir)
+    for i, v in ipairs(list) do
+        if v == current then return list[(i - 1 + dir) % #list + 1] end
+    end
+    return list[1]
+end
+
 local welcome
 function Window.ShowWelcome()
-    if welcome then welcome:Hide() end
-    applyTheme()
-    local f = newPanel(UIParent)
+    -- Keep the old window's position when rebuilding (e.g. after a language change).
+    local point, relPoint, px, py = "CENTER", "CENTER", 0, 60
+    if welcome then
+        if welcome:IsShown() then
+            local p, _, rp, x, y = welcome:GetPoint()
+            if p then point, relPoint, px, py = p, rp, x, y end
+        end
+        welcome:Hide()
+    end
+    local s = BloodTallyDB.settings
+
+    local f = CreateFrame("Frame", nil, UIParent)
     welcome = f
-    f:SetSize(440, 300)
-    f:SetPoint("CENTER", 0, 80)
+    f:SetWidth(WELCOME_W)
+    f:SetPoint(point, UIParent, relPoint, px, py)
     f:SetFrameStrata("DIALOG")
     f:EnableMouse(true)
     f:SetMovable(true)
@@ -1264,28 +1354,281 @@ function Window.ShowWelcome()
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
 
-    local title = newFS(f, 16, C.gold, "LEFT")
-    title:SetPoint("TOPLEFT", 20, -18)
-    title:SetText("BloodTally  " .. colored("v" .. KB.Version(), C.muted))
+    -- Background: near black, a red glow under the banner, gold double frame.
+    local bg = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    bg:SetAllPoints()
+    paint(bg, WC.bg, 0.97)
+    local glow = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+    glow:SetPoint("TOPLEFT", 1, -1)
+    glow:SetPoint("TOPRIGHT", -1, -1)
+    glow:SetHeight(150)
+    gradient(glow, WC.blood, 0.55, WC.bg, 0)
+    local shade = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+    shade:SetPoint("BOTTOMLEFT", 1, 1)
+    shade:SetPoint("BOTTOMRIGHT", -1, 1)
+    shade:SetHeight(120)
+    gradient(shade, { 0, 0, 0 }, 0, { 0, 0, 0 }, 0.5)
+    outline(f, WC.goldDim, 1, 0)
+    outline(f, WC.goldDim, 0.35, 4)
+    for _, c in ipairs({ { 4, -4 }, { WELCOME_W - 4, -4 } }) do diamond(f, c[1], c[2], 7) end
 
-    local body = newFS(f, 12, C.text, "LEFT")
-    body:SetPoint("TOPLEFT", 20, -50)
-    body:SetWidth(400)
-    body:SetSpacing(4)
-    body:SetText(table.concat({
-        L.welcome_intro, "",
-        L.welcome_records, L.welcome_board, L.welcome_vendettas, "",
-        L.welcome_share, "",
-        L.welcome_cmd,
-    }, "\n"))
-    f:SetHeight(math.max(240, body:GetStringHeight() + 110))
+    -- Close button.
+    local close = CreateFrame("Button", nil, f)
+    close:SetSize(24, 24)
+    close:SetPoint("TOPRIGHT", -10, -10)
+    close.text = wFS(close, 14, WC.muted, "CENTER")
+    close.text:SetPoint("CENTER")
+    close.text:SetText("X")
+    close:SetScript("OnEnter", function(self) self.text:SetTextColor(WC.bloodHi[1] + 0.2, 0.25, 0.25) end)
+    close:SetScript("OnLeave", function(self) self.text:SetTextColor(WC.muted[1], WC.muted[2], WC.muted[3]) end)
+    close:SetScript("OnClick", function() f:Hide() end)
 
-    local ok = newButton(f, L.welcome_ok, 130, 26)
-    ok:SetPoint("BOTTOMLEFT", 20, 16)
-    ok:SetScript("OnClick", function() f:Hide() end)
-    local opts = newButton(f, L.welcome_settings, 150, 26)
-    opts:SetPoint("BOTTOMRIGHT", -20, 16)
-    opts:SetScript("OnClick", function() f:Hide(); Window.OpenSettings() end)
+    -- Banner: addon icon, big title, ornamented rules, tagline.
+    local y = -20
+    local title = wFS(f, 36, WC.gold, "CENTER", TITLE_FONT, "OUTLINE")
+    title:SetShadowOffset(2, -2)
+    title:SetShadowColor(0, 0, 0, 1)
+    title:SetPoint("TOP", 14, y)
+    title:SetText("BloodTally")
+
+    local crest = f:CreateTexture(nil, "ARTWORK")
+    crest:SetSize(38, 38)
+    crest:SetPoint("RIGHT", title, "LEFT", -10, 0)
+    crest:SetTexture(s.minimapIcon or "Interface\\Icons\\Ability_Gouge")
+    crest:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local crestFrame = f:CreateTexture(nil, "BORDER")
+    paint(crestFrame, WC.goldDim, 1)
+    crestFrame:SetPoint("TOPLEFT", crest, -2, 2)
+    crestFrame:SetPoint("BOTTOMRIGHT", crest, 2, -2)
+
+    y = y - 54
+    local half = WELCOME_W / 2
+    for _, side in ipairs({ -1, 1 }) do
+        local rule = f:CreateTexture(nil, "ARTWORK")
+        paint(rule, WC.goldDim, 0.8)
+        rule:SetHeight(1)
+        local inner, outer = half + side * 70, half + side * (half - 34)
+        rule:SetPoint("TOPLEFT", f, "TOPLEFT", math.min(inner, outer), y)
+        rule:SetWidth(math.abs(outer - inner))
+        diamond(f, outer, y - 0.5, 6)
+    end
+    diamond(f, half, y - 0.5, 8)
+
+    y = y - 10
+    local tagline = wFS(f, 11, WC.muted, "CENTER")
+    tagline:SetPoint("TOP", 0, y)
+    tagline:SetText(L.welcome_tagline .. "  ·  v" .. KB.Version())
+
+    y = y - 26
+    local intro = wFS(f, 13, WC.text, "CENTER")
+    intro:SetPoint("TOP", 0, y)
+    intro:SetWidth(WELCOME_W - 80)
+    intro:SetSpacing(3)
+    intro:SetText(L.welcome_intro)
+    y = y - intro:GetStringHeight() - 18
+
+    -- What the addon has: one line per view, with an icon.
+    local features = {
+        { "Interface\\Icons\\INV_Misc_Book_09", L.welcome_records_t, L.welcome_records_d },
+        { "Interface\\Icons\\INV_Banner_02", L.welcome_board_t, L.welcome_board_d },
+        { "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01", L.welcome_vendettas_t, L.welcome_vendettas_d },
+    }
+    for _, ft in ipairs(features) do
+        local icon = f:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(32, 32)
+        icon:SetPoint("TOPLEFT", 36, y)
+        icon:SetTexture(ft[1])
+        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        local frameTex = f:CreateTexture(nil, "BORDER")
+        paint(frameTex, WC.goldDim, 0.9)
+        frameTex:SetPoint("TOPLEFT", icon, -1, 1)
+        frameTex:SetPoint("BOTTOMRIGHT", icon, 1, -1)
+
+        local name = wFS(f, 13, WC.gold)
+        name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 12, 0)
+        name:SetText(ft[2])
+        local desc = wFS(f, 11, WC.text)
+        desc:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -3)
+        desc:SetWidth(WELCOME_W - 36 - 32 - 12 - 36)
+        desc:SetJustifyV("TOP")
+        desc:SetSpacing(2)
+        desc:SetText(ft[3])
+        y = y - math.max(36, 16 + desc:GetStringHeight()) - 12
+    end
+
+    -- Quick setup: a list of rows; click to go forward, right-click to go back.
+    y = y - 6
+    local setup = wFS(f, 20, WC.gold, "LEFT", TITLE_FONT)
+    setup:SetShadowOffset(1, -1)
+    setup:SetPoint("TOPLEFT", 28, y)
+    setup:SetText(L.welcome_setup)
+
+    local more = CreateFrame("Button", nil, f)
+    more.text = wFS(more, 11, WC.goldDim, "RIGHT")
+    more.text:SetPoint("RIGHT")
+    more.text:SetText(L.welcome_all_settings .. "  >")
+    more:SetSize(more.text:GetStringWidth() + 4, 18)
+    more:SetPoint("TOPRIGHT", -28, y - 4)
+    more:SetScript("OnEnter", function(self) self.text:SetTextColor(WC.gold[1], WC.gold[2], WC.gold[3]) end)
+    more:SetScript("OnLeave", function(self) self.text:SetTextColor(WC.goldDim[1], WC.goldDim[2], WC.goldDim[3]) end)
+    more:SetScript("OnClick", function() f:Hide(); Window.OpenSettings() end)
+
+    y = y - 28
+    local rule = f:CreateTexture(nil, "ARTWORK")
+    paint(rule, WC.goldDim, 0.9)
+    rule:SetPoint("TOPLEFT", 24, y)
+    rule:SetPoint("TOPRIGHT", -24, y)
+    rule:SetHeight(1)
+    y = y - 4
+
+    local function onOffText(on) return on and L.opt_on or L.opt_off end
+    local langs = { "auto", "en", "es", "pt" }
+    local setupRows = {
+        { label = L.set_language,
+          value = function()
+              local code = s.lang or "auto"
+              if code == "auto" then
+                  return L.lang_auto .. " (" .. (KB.languageNames[KB.DetectLanguage()] or "?") .. ")"
+              end
+              return KB.languageNames[code] or code
+          end,
+          change = function(dir)
+              s.lang = cycle(langs, s.lang or "auto", dir)
+              KB.ApplyLanguage()
+              Window.Rebuild()
+              Window.ShowWelcome()   -- redraw this window in the new language
+              return true
+          end },
+        { label = L.set_theme,
+          value = function() return themeName(s.theme or KB.Themes.defaultId) end,
+          change = function(dir) Window.SetTheme(cycle(KB.Themes.order, s.theme or KB.Themes.defaultId, dir)) end },
+        { label = L.set_share, bool = function() return KB.Sync.IsSharing() end,
+          change = function() KB.Sync.SetSharing(not KB.Sync.IsSharing()) end },
+        { label = L.welcome_minimap, bool = function() return not s.minimapHidden end,
+          change = function() KB.SetMinimapHidden(not s.minimapHidden) end },
+        { label = L.set_vendetta_alert, bool = function() return s.vendettaAlert and true or false end,
+          change = function() s.vendettaAlert = not s.vendettaAlert end },
+        { label = L.set_announce, bool = function() return s.announce and true or false end,
+          change = function() s.announce = not s.announce end },
+    }
+
+    local ROW = 28
+    for i, def in ipairs(setupRows) do
+        local r = CreateFrame("Button", nil, f)
+        r:SetPoint("TOPLEFT", 24, y)
+        r:SetPoint("TOPRIGHT", -24, y)
+        r:SetHeight(ROW)
+        r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+
+        local stripe = r:CreateTexture(nil, "BACKGROUND")
+        stripe:SetAllPoints()
+        stripe:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0)
+        local hl = r:CreateTexture(nil, "ARTWORK")
+        hl:SetAllPoints()
+        hl:SetTexture(FLAT)
+        if hl.SetGradient and CreateColor then
+            -- red on the left, fading out to the right
+            if not pcall(hl.SetGradient, hl, "HORIZONTAL",
+                    CreateColor(WC.blood[1], WC.blood[2], WC.blood[3], 0.75),
+                    CreateColor(WC.blood[1], WC.blood[2], WC.blood[3], 0.15)) then
+                hl:SetColorTexture(WC.blood[1], WC.blood[2], WC.blood[3], 0.5)
+            end
+        else
+            hl:SetColorTexture(WC.blood[1], WC.blood[2], WC.blood[3], 0.5)
+        end
+        hl:Hide()
+        local edge = r:CreateTexture(nil, "OVERLAY")
+        paint(edge, WC.gold, 1)
+        edge:SetPoint("TOPLEFT")
+        edge:SetPoint("BOTTOMLEFT")
+        edge:SetWidth(2)
+        edge:Hide()
+
+        local marker = wFS(r, 13, WC.gold, "LEFT")
+        marker:SetPoint("LEFT", 8, 0)
+        marker:SetText(">")
+        marker:Hide()
+        local label = wFS(r, 13, WC.text, "LEFT")
+        label:SetPoint("LEFT", 22, 0)
+        label:SetText(def.label)
+        local value = wFS(r, 13, WC.gold, "RIGHT")
+        value:SetPoint("RIGHT", -10, 0)
+
+        local function update()
+            if def.bool then
+                local on = def.bool()
+                value:SetText(onOffText(on))
+                local c = on and WC.gold or WC.muted
+                value:SetTextColor(c[1], c[2], c[3])
+            else
+                value:SetText(def.value())
+            end
+        end
+        local function hover(on)
+            hl:SetShown(on)
+            edge:SetShown(on)
+            marker:SetShown(on)
+            local c = on and WC.gold or WC.text
+            label:SetTextColor(c[1], c[2], c[3])
+        end
+        r:SetScript("OnEnter", function() hover(true) end)
+        r:SetScript("OnLeave", function() hover(false) end)
+        r:SetScript("OnClick", function(_, button)
+            if def.change(button == "RightButton" and -1 or 1) then return end   -- window was rebuilt
+            update()
+            if PlaySound and SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON then
+                PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+            end
+        end)
+        update()
+        y = y - ROW
+    end
+
+    -- Privacy note: what "share" means.
+    y = y - 10
+    local note = wFS(f, 10, WC.muted, "CENTER")
+    note:SetPoint("TOP", 0, y)
+    note:SetWidth(WELCOME_W - 80)
+    note:SetSpacing(2)
+    note:SetText(L.welcome_share)
+    y = y - note:GetStringHeight() - 18
+
+    -- Finish button: big, blood red, gold frame.
+    local finish = CreateFrame("Button", nil, f)
+    finish:SetSize(230, 34)
+    finish:SetPoint("TOP", 0, y)
+    local fbg = finish:CreateTexture(nil, "BACKGROUND")
+    fbg:SetPoint("TOPLEFT", 1, -1)
+    fbg:SetPoint("BOTTOMRIGHT", -1, 1)
+    local shine = finish:CreateTexture(nil, "ARTWORK")
+    shine:SetPoint("TOPLEFT", 2, -2)
+    shine:SetPoint("TOPRIGHT", -2, -2)
+    shine:SetHeight(14)
+    gradient(shine, { 1, 1, 1 }, 0.14, { 1, 1, 1 }, 0)
+    outline(finish, WC.goldDim, 1, 0, "BORDER")
+    finish.text = wFS(finish, 14, { 1, 1, 1 }, "CENTER", nil, "")
+    finish.text:SetShadowOffset(1, -1)
+    finish.text:SetPoint("CENTER", 0, 0)
+    finish.text:SetText(L.welcome_finish)
+    local function paintFinish(hover)
+        if hover then gradient(fbg, WC.bloodHi, 1, WC.blood, 1)
+        else gradient(fbg, { 0.62, 0.08, 0.10 }, 1, { 0.30, 0.02, 0.04 }, 1) end
+    end
+    paintFinish(false)
+    finish:SetScript("OnEnter", function() paintFinish(true) end)
+    finish:SetScript("OnLeave", function() paintFinish(false) end)
+    finish:SetScript("OnMouseDown", function() finish.text:SetPoint("CENTER", 1, -1) end)
+    finish:SetScript("OnMouseUp", function() finish.text:SetPoint("CENTER", 0, 0) end)
+    finish:SetScript("OnClick", function() f:Hide() end)
+    y = y - 34 - 10
+
+    local footer = wFS(f, 10, WC.muted, "CENTER")
+    footer:SetPoint("TOP", 0, y)
+    footer:SetWidth(WELCOME_W - 60)
+    footer:SetText(L.welcome_footer)
+    y = y - footer:GetStringHeight() - 16
+
+    f:SetHeight(-y)
 
     -- UISpecialFrames needs a global name (Escape closes it); register it once.
     if not _G.BloodTallyWelcomeFrame then tinsert(UISpecialFrames, "BloodTallyWelcomeFrame") end

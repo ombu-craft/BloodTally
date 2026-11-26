@@ -58,13 +58,16 @@ KB.locales.en = {
     board_line = "%d. %s%s  kills %d  deaths %d",
 
     -- Welcome window (first run, or /btally welcome)
-    welcome_intro = "Keeps count of your kills and deaths against other players in the open world.",
-    welcome_records = "|cffffd100My Records:|r your full history, whatever guild you were in.",
-    welcome_board = "|cffffd100Leaderboard:|r only inside your guild, counting the kills made while in it, with members who also use the addon.",
-    welcome_vendettas = "|cffffd100Vendettas:|r mark whoever keeps killing you and get an alert when they show up.",
-    welcome_share = "Your kill and death totals are shared with your guild so the leaderboard works. You can turn that off in Settings.",
-    welcome_cmd = "Type /btally to open the window, /btally help for every command.",
-    welcome_ok = "Got it", welcome_settings = "Open settings",
+    welcome_tagline = "Open-world PvP kills and deaths",
+    welcome_intro = "Keeps count of your kills and deaths against other players in the open world, with who, where and when.",
+    welcome_records_t = "My Records", welcome_records_d = "Your full history, whatever guild you were in.",
+    welcome_board_t = "Leaderboard", welcome_board_d = "Your guild only: kills made while in it, with members who also use the addon.",
+    welcome_vendettas_t = "Vendettas", welcome_vendettas_d = "Mark whoever keeps killing you and get an alert when they show up.",
+    welcome_setup = "Quick setup", welcome_all_settings = "All settings",
+    welcome_minimap = "Minimap button",
+    welcome_share = "Sharing sends only your kill and death totals to your guild, so the leaderboard works.",
+    welcome_finish = "Finish setup",
+    welcome_footer = "Click a row to change it (right-click goes back). Type /btally to open the window, /btally help for every command.",
     help_welcome = "show the welcome window again",
 
     -- Chat messages
