@@ -4,7 +4,7 @@ local ADDON, KB = ...
 -- has a text per language; a missing language falls back to English.
 --
 -- Keep items short and player-facing. The full history, with more detail, lives in
--- CHANGELOG.md (also pasted into each CurseForge upload). The window only shows the
+-- docs/publishing/CHANGELOG.md (pasted into each CurseForge upload). The window only shows the
 -- newest MAX_NEWS versions (UI/Intro.lua), so old entries here can be deleted at any time.
 
 KB.Changelog = {
@@ -25,9 +25,9 @@ KB.Changelog = {
     {
         version = "0.13.0", date = { 2026, 11, 26 },
         items = {
-            { en = "New welcome window, with a quick setup for language, theme, sharing, the minimap button and alerts.",
-              es = "Nueva ventana de bienvenida, con una configuración rápida de idioma, tema, compartir, botón del minimapa y alertas.",
-              pt = "Nova janela de boas-vindas, com uma configuração rápida de idioma, tema, compartilhamento, botão do minimapa e alertas." },
+            { en = "Redesigned welcome window, with a quick setup for language, theme, sharing, the minimap button and alerts.",
+              es = "Ventana de bienvenida rediseñada, con una configuración rápida de idioma, tema, compartir, botón del minimapa y alertas.",
+              pt = "Janela de boas-vindas redesenhada, com uma configuração rápida de idioma, tema, compartilhamento, botão do minimapa e alertas." },
             { en = "This What's new tab, next to the welcome: /btally news, or the button in Settings.",
               es = "Esta pestaña de novedades, junto a la bienvenida: /btally news, o el botón en Ajustes.",
               pt = "Esta aba de novidades, ao lado das boas-vindas: /btally news, ou o botão em Ajustes." },
@@ -37,23 +37,20 @@ KB.Changelog = {
             { en = "After an update, a line in chat tells you the new version.",
               es = "Después de una actualización, una línea en el chat te avisa la nueva versión.",
               pt = "Depois de uma atualização, uma linha no chat avisa a nova versão." },
-            { en = "My Records shows your own level in each fight (column and detail).",
-              es = "Mis registros muestra tu propio nivel en cada pelea (columna y detalle).",
-              pt = "Meus registros mostra o seu próprio nível em cada luta (coluna e detalhe)." },
         },
     },
     {
         version = "0.12.1", date = { 2026, 11, 23 },
         items = {
-            { en = "The record detail shows the guild you were in at the time.",
-              es = "El detalle de un registro muestra la hermandad en la que estabas en ese momento.",
-              pt = "O detalhe de um registro mostra a guilda em que você estava naquele momento." },
-            { en = "Deaths from before you installed the addon now count in your totals.",
-              es = "Las muertes de antes de instalar el addon ahora cuentan en tus totales.",
-              pt = "As mortes de antes de instalar o addon agora contam nos seus totais." },
-            { en = "Fixed duplicated leaderboard entries when a member's data changed.",
-              es = "Corregidas entradas duplicadas en la clasificación cuando cambiaban los datos de un miembro.",
-              pt = "Corrigidas entradas duplicadas na classificação quando os dados de um membro mudavam." },
+            { en = "Fixed a leaderboard entry that could get stuck after a member reinstalled the addon.",
+              es = "Corregida una entrada de la clasificación que podía quedar trabada si un miembro reinstalaba el addon.",
+              pt = "Corrigida uma entrada da classificação que podia ficar travada se um membro reinstalasse o addon." },
+            { en = "My Records shows your own level in each fight (column and detail).",
+              es = "Mis registros muestra tu propio nivel en cada pelea (columna y detalle).",
+              pt = "Meus registros mostra o seu próprio nível em cada luta (coluna e detalhe)." },
+            { en = "A welcome window the first time the addon runs.",
+              es = "Una ventana de bienvenida la primera vez que se ejecuta el addon.",
+              pt = "Uma janela de boas-vindas na primeira vez que o addon roda." },
         },
     },
     {
@@ -62,12 +59,12 @@ KB.Changelog = {
             { en = "The leaderboard is now per guild: only kills made while in it count.",
               es = "La clasificación ahora es por hermandad: solo cuentan las kills hechas estando en ella.",
               pt = "A classificação agora é por guilda: só contam as kills feitas enquanto estava nela." },
-            { en = "Kills from before you installed the addon count in your personal totals.",
-              es = "Las kills de antes de instalar el addon cuentan en tus totales personales.",
-              pt = "As kills de antes de instalar o addon contam nos seus totais pessoais." },
-            { en = "Totals can be filtered by guild.",
-              es = "Los totales se pueden filtrar por hermandad.",
-              pt = "Os totais podem ser filtrados por guilda." },
+            { en = "Kills and deaths from before you installed the addon count in your personal totals.",
+              es = "Las kills y muertes de antes de instalar el addon cuentan en tus totales personales.",
+              pt = "As kills e mortes de antes de instalar o addon contam nos seus totais pessoais." },
+            { en = "The record detail shows the guild you were in at the time.",
+              es = "El detalle de un registro muestra la hermandad en la que estabas en ese momento.",
+              pt = "O detalhe de um registro mostra a guilda em que você estava naquele momento." },
         },
     },
 }
