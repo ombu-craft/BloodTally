@@ -10,7 +10,9 @@ KB.Window = Window
 
 local WIDTH, HEIGHT = 760, 540
 local ROWS, ROW_H = 11, 24
+local REC_ROWS = 10         -- My records: one row less, so the detail card has room
 local LIST_TOP = -160
+local DETAIL_LEFT_W = 440    -- width of the left column of the record detail
 local FLAT = "Interface\\Buttons\\WHITE8X8"
 local FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 
@@ -36,7 +38,7 @@ local FILTERS = {
 }
 
 local frame, rows, headerButtons, filterButtons, cards
-local detailTitle, detailBody, countText, emptyText, slider, searchEdit
+local detailTitle, detailBody, detailSide, groupHeader, groupChips, countText, emptyText, slider, searchEdit
 local suppressSlider = false
 local content, viewRecords, viewBoard, viewSettings, viewVendettas, tabButtons
 local vRows, vHeaders, vFilterButtons, vCount, vEmpty, vDetailTitle, vDetailBody, vToggle
@@ -93,7 +95,7 @@ local function classColor(class)
 end
 
 local function typeText(rec)
-    if rec.type == "kill" then return colored(L.type_kill, C.kill) end
+    if rec.type == "kill" then return colored(rec.group and L.type_kill_group or L.type_kill, C.kill) end
     if rec.type == "death" then return colored(L.type_death, C.death) end
     if rec.type == "duel" then
         if rec.result == "win" then return colored(L.type_duel_win, C.gold) end
@@ -173,8 +175,54 @@ local function updateHeader()
     end
 end
 
+-- Party members: round class icon -------------------------------------------------------
+
+local CLASSES_TEX = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES"
+
+local function setClassIcon(tex, class)
+    local coords = class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+    tex:SetTexture(CLASSES_TEX)
+    if coords then tex:SetTexCoord(unpack(coords)) else tex:SetTexCoord(0, 1, 0, 1) end
+end
+
+-- Fills the right column of the detail card for a group kill: a gold header (its
+-- tooltip explains shared kills) and one chip per party member.
+local function updateGroup(rec)
+    groupHeader:Hide()
+    for _, chip in ipairs(groupChips) do chip:Hide() end
+    if not (rec and rec.type == "kill" and rec.group) then return end
+
+    local g = rec.group
+    local fmt = g.raid and L.info_group_raid or L.info_group_party
+    groupHeader.text:SetText(fmt:format(g.size or 0))
+    groupHeader:SetWidth(groupHeader.text:GetStringWidth() + 4)
+    groupHeader:Show()
+
+    local members = g.members or {}
+    if #members == 0 then
+        detailSide:SetText(L.info_group_note)   -- raid, or no members recorded
+        return
+    end
+    for i, chip in ipairs(groupChips) do
+        local m = members[i]
+        if m then
+            setClassIcon(chip.face, m.class)
+            local c = classColor(m.class)
+            chip.name:SetTextColor(c[1], c[2], c[3])
+            chip.name:SetText(m.name or L.unknown)
+            local sub = {}
+            if m.level then sub[#sub + 1] = L.lvl_short:format(m.level) end
+            if m.class then sub[#sub + 1] = KB.ClassName(m.class) end
+            chip.sub:SetText(table.concat(sub, " "))
+            chip:Show()
+        end
+    end
+end
+
 local function updateDetail()
     local rec = state.selected
+    detailSide:SetText("")
+    updateGroup(rec)
     if not rec then
         detailTitle:SetText(colored(L.detail_none, C.muted))
         detailBody:SetText(L.detail_hint)
@@ -205,8 +253,12 @@ local function updateDetail()
     local myGuild = rec.me and rec.me.guild
     lines[#lines + 1] = myGuild and L.info_myguild:format(myGuild) or L.info_noguild
     if rec.assists and #rec.assists > 0 then
+        -- At most four names, so the line fits; the rest as "+N".
         local names = {}
-        for _, a in ipairs(rec.assists) do names[#names + 1] = a.name or "?" end
+        for i, a in ipairs(rec.assists) do
+            if i > 4 then names[#names + 1] = "+" .. (#rec.assists - 4) break end
+            names[#names + 1] = a.name or "?"
+        end
         lines[#lines + 1] = L.info_assists:format(table.concat(names, ", "))
     end
     detailBody:SetText(table.concat(lines, "\n"))
@@ -257,10 +309,10 @@ local function refreshRecords()
     sortList(list)
     state.list = list
 
-    local maxOffset = math.max(0, #list - ROWS)
+    local maxOffset = math.max(0, #list - REC_ROWS)
     state.offset = math.max(0, math.min(state.offset, maxOffset))
 
-    for i = 1, ROWS do
+    for i = 1, REC_ROWS do
         local rec = list[state.offset + i]
         if rec then
             fillRow(rows[i], rec)
@@ -281,7 +333,7 @@ local function refreshRecords()
         countText:SetText("")
     else
         countText:SetText(L.count_range:format(
-            state.offset + 1, math.min(state.offset + ROWS, #list), #list))
+            state.offset + 1, math.min(state.offset + REC_ROWS, #list), #list))
     end
 
     for _, fb in ipairs(filterButtons) do fb.button:SetActive(fb.key == state.filter) end
@@ -652,7 +704,7 @@ end
 
 local function createRows(f)
     rows = {}
-    for i = 1, ROWS do
+    for i = 1, REC_ROWS do
         local row = CreateFrame("Button", nil, f)
         row:SetSize(WIDTH - 44, ROW_H)
         row:SetPoint("TOPLEFT", 14, LIST_TOP - (i - 1) * ROW_H)
@@ -731,7 +783,7 @@ local function createRows(f)
 end
 
 local function createScrollbar(f)
-    slider = T.slider(f, WIDTH, LIST_TOP, ROWS * ROW_H)
+    slider = T.slider(f, WIDTH, LIST_TOP, REC_ROWS * ROW_H)
     slider:SetValueStep(1)
     slider:SetObeyStepOnDrag(true)
     slider:SetMinMaxValues(0, 0)
@@ -745,12 +797,12 @@ end
 
 local function createFooter(f)
     countText = newFS(f, 10, C.muted)
-    countText:SetPoint("TOPLEFT", 16, LIST_TOP - ROWS * ROW_H - 6)
+    countText:SetPoint("TOPLEFT", 16, LIST_TOP - REC_ROWS * ROW_H - 6)
 
     local card = newPanel(f)
-    card:SetPoint("TOPLEFT", 14, LIST_TOP - ROWS * ROW_H - 26)
-    card:SetPoint("TOPRIGHT", -14, LIST_TOP - ROWS * ROW_H - 26)
-    card:SetHeight(86)
+    card:SetPoint("TOPLEFT", 14, LIST_TOP - REC_ROWS * ROW_H - 26)
+    card:SetPoint("TOPRIGHT", -14, LIST_TOP - REC_ROWS * ROW_H - 26)
+    card:SetHeight(110)
 
     local stripe = card:CreateTexture(nil, "ARTWORK")
     paint(stripe, C.accent, 1)
@@ -763,9 +815,73 @@ local function createFooter(f)
 
     detailBody = newFS(card, 12, C.muted)
     detailBody:SetPoint("TOPLEFT", 14, -32)
-    detailBody:SetWidth(WIDTH - 60)
+    detailBody:SetWidth(DETAIL_LEFT_W)
     detailBody:SetJustifyV("TOP")
     detailBody:SetSpacing(3)
+    if detailBody.SetMaxLines then detailBody:SetMaxLines(5) end   -- never spill out of the card
+
+    -- Right column: shown only for group kills. Header on the title line, then the
+    -- party members as chips (2 x 2), or the explanation when there are none.
+    local sideX = 14 + DETAIL_LEFT_W + 20
+    local sideW = WIDTH - 28 - sideX - 14
+    groupHeader = CreateFrame("Frame", nil, card)
+    groupHeader:SetPoint("TOPLEFT", sideX, -10)
+    groupHeader:SetHeight(18)
+    groupHeader.text = newFS(groupHeader, 12, C.gold)
+    groupHeader.text:SetPoint("LEFT")
+    groupHeader:EnableMouse(true)
+    groupHeader:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(self.text:GetText() or "", 1, 0.82, 0)
+        GameTooltip:AddLine(L.info_group_note, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    groupHeader:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    groupHeader:Hide()
+
+    detailSide = newFS(card, 11, C.muted)
+    detailSide:SetPoint("TOPLEFT", sideX, -32)
+    detailSide:SetWidth(sideW)
+    detailSide:SetJustifyV("TOP")
+    detailSide:SetSpacing(3)
+    if detailSide.SetMaxLines then detailSide:SetMaxLines(4) end
+
+    local FACE, chipW = 28, math.floor(sideW / 2)
+    groupChips = {}
+    for i = 1, 4 do
+        local chip = CreateFrame("Frame", nil, card)
+        chip:SetSize(chipW, FACE + 4)
+        chip:SetPoint("TOPLEFT", sideX + ((i - 1) % 2) * chipW, -32 - math.floor((i - 1) / 2) * (FACE + 8))
+
+        -- Gold ring: a slightly bigger disc behind the class icon, both cut round.
+        local ring = chip:CreateTexture(nil, "ARTWORK", nil, 1)
+        ring:SetSize(FACE + 4, FACE + 4)
+        ring:SetPoint("LEFT", 0, 0)
+        paint(ring, C.gold, 0.85)
+        chip.face = chip:CreateTexture(nil, "ARTWORK", nil, 2)
+        chip.face:SetSize(FACE, FACE)
+        chip.face:SetPoint("CENTER", ring, "CENTER")
+        if chip.CreateMaskTexture then
+            for _, t in ipairs({ ring, chip.face }) do
+                local mask = chip:CreateMaskTexture()
+                mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask",
+                    "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+                mask:SetAllPoints(t)
+                t:AddMaskTexture(mask)
+            end
+        end
+
+        chip.name = newFS(chip, 12, C.text)
+        chip.name:SetPoint("TOPLEFT", ring, "TOPRIGHT", 7, -1)
+        chip.name:SetWidth(chipW - FACE - 14)
+        chip.name:SetWordWrap(false)
+        chip.sub = newFS(chip, 10, C.muted)
+        chip.sub:SetPoint("TOPLEFT", chip.name, "BOTTOMLEFT", 0, -2)
+        chip.sub:SetWidth(chipW - FACE - 14)
+        chip.sub:SetWordWrap(false)
+        chip:Hide()
+        groupChips[i] = chip
+    end
 end
 
 local function createBoard(v)

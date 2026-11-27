@@ -5,7 +5,7 @@ KB.locales.en = {
     col_when = "When", col_type = "Type", col_player = "Player", col_guild = "Guild",
     col_lvl = "Lvl", col_me = "You", col_zone = "Zone",
     filter_all = "All", filter_kills = "Kills", filter_deaths = "Deaths", filter_duels = "Duels",
-    type_kill = "Kill", type_death = "Death", type_duel_win = "Duel W", type_duel_loss = "Duel L",
+    type_kill = "Kill", type_kill_group = "Group kill", type_death = "Death", type_duel_win = "Duel W", type_duel_loss = "Duel L",
 
     -- Time
     ago_now = "just now", ago_min = "%dm ago", ago_hour = "%dh ago", ago_day = "%dd ago",
@@ -20,8 +20,10 @@ KB.locales.en = {
     guild_unknown = "<guild unknown>",
     unknown = "Unknown",
     info_level_vs = "level %d (you %d, %s)",
-    info_level = "level %d", info_honor = "honor %d", info_blow = "killing blow: %s",
+    info_level = "level %d", lvl_short = "Lv %d", info_honor = "honor %d", info_blow = "killing blow: %s",
     info_unidentified = "victim not identified", info_assists = "Also hit you: %s",
+    info_group_party = "Group kill (party of %d)", info_group_raid = "Group kill (raid of %d)",
+    info_group_note = "In a group the game gives the kill to every nearby member, so someone else may have landed it.",
     card_scope = "open world", card_tip_title = "Your open-world totals",
     card_tip = "Every guild you have been in, open world only (no battlegrounds). Includes kills and deaths from before installing the addon. The leaderboard counts only the current guild and leaves those out, so its numbers can differ.",
     info_myguild = "Your guild then: %s", info_noguild = "You had no guild then",

@@ -74,8 +74,34 @@ local function claimVictim(now)
     end
 end
 
+-- Who you were grouped with when a kill counted. In a group the game gives the
+-- honorable kill to every member nearby, so a group kill may have been landed by
+-- someone else. Party members are listed; for a raid only its size is kept.
+local function groupSnapshot()
+    if not (IsInGroup and IsInGroup()) then return nil end
+    local raid = IsInRaid and IsInRaid() or false
+    local g = { size = GetNumGroupMembers and KB.safe(GetNumGroupMembers()) or nil, raid = raid or nil }
+    if not raid then
+        g.members = {}
+        for i = 1, 4 do
+            local unit = "party" .. i
+            if UnitExists(unit) then
+                local _, class = UnitClass(unit)
+                g.members[#g.members + 1] = {
+                    name = KB.safe(UnitName(unit)),
+                    guid = KB.safe(UnitGUID(unit)),
+                    class = KB.safe(class),
+                    level = KB.safe(UnitLevel(unit)),
+                }
+            end
+        end
+        g.size = g.size or (#g.members + 1)
+    end
+    return g
+end
+
 local function buildKill(victim, now)
-    local rec = { type = "kill", confidence = "none", other = {} }
+    local rec = { type = "kill", confidence = "none", other = {}, group = groupSnapshot() }
     if victim then
         local c = KB.GetCached(victim.guid) or {}
         rec.confidence = "unit"

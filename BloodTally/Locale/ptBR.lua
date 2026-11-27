@@ -5,7 +5,7 @@ KB.locales.pt = {
     col_when = "Quando", col_type = "Tipo", col_player = "Jogador", col_guild = "Guilda",
     col_lvl = "Nv", col_me = "Você", col_zone = "Zona",
     filter_all = "Tudo", filter_kills = "Kills", filter_deaths = "Mortes", filter_duels = "Duelos",
-    type_kill = "Kill", type_death = "Morte", type_duel_win = "Duelo V", type_duel_loss = "Duelo D",
+    type_kill = "Kill", type_kill_group = "Kill grupo", type_death = "Morte", type_duel_win = "Duelo V", type_duel_loss = "Duelo D",
 
     ago_now = "agora mesmo", ago_min = "há %d min", ago_hour = "há %d h", ago_day = "há %d d",
 
@@ -17,8 +17,10 @@ KB.locales.pt = {
     guild_unknown = "<guilda desconhecida>",
     unknown = "Desconhecido",
     info_level_vs = "nível %d (você %d, %s)",
-    info_level = "nível %d", info_honor = "honra %d", info_blow = "golpe final: %s",
+    info_level = "nível %d", lvl_short = "Nv %d", info_honor = "honra %d", info_blow = "golpe final: %s",
     info_unidentified = "vítima não identificada", info_assists = "Também atacaram você: %s",
+    info_group_party = "Kill em grupo (party de %d)", info_group_raid = "Kill em grupo (raide de %d)",
+    info_group_note = "Em grupo o jogo dá a kill a todos os membros próximos, então outro pode ter feito.",
     card_scope = "mundo aberto", card_tip_title = "Seus totais em mundo aberto",
     card_tip = "Todas as guildas em que você esteve, só mundo aberto (sem campos de batalha). Inclui kills e mortes de antes de instalar o addon. A classificação conta só a guilda atual e deixa isso de fora, então os números podem ser diferentes.",
     info_myguild = "Sua guilda na época: %s", info_noguild = "Você não tinha guilda na época",

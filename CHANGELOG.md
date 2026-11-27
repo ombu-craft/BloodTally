@@ -3,6 +3,19 @@
 Full history of BloodTally. The game's What's new window (`/btally news`) shows
 only the latest versions, with shorter texts (see `BloodTally/Changelog.lua`).
 
+## 0.13.1 (2026-11-26)
+
+- Kills made while in a party or raid are recorded with the group (size, and the
+  party members) and shown as "Group kill" in My Records, the detail, `/btally list`
+  and chat announcements. In a group the game gives the honorable kill to every
+  nearby member, so these may have been landed by someone else. They still count
+  in the totals and the leaderboard. Older kills have no group data.
+- The detail of a group kill shows the party as chips: a round class icon with a
+  gold ring, the name in class colour and "Lv N Class". The header's tooltip
+  explains shared kills.
+- The record detail card is taller and split in two columns (group info on the
+  right); "Also hit you" lists at most four names. My Records shows 10 rows.
+
 ## 0.13.0 (2026-11-26)
 
 - New welcome window, shown once when the addon is installed: the three views,

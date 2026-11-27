@@ -9,6 +9,20 @@ local ADDON, KB = ...
 
 KB.Changelog = {
     {
+        version = "0.13.1", date = { 2026, 11, 26 },
+        items = {
+            { en = "Kills made while in a group are marked as \"Group kill\": in a group the game gives the kill to every nearby member, so someone else may have landed it.",
+              es = "Las kills hechas en grupo se marcan como \"Kill grupo\": en grupo el juego da la kill a todos los miembros cercanos, así que pudo haberla hecho otro.",
+              pt = "As kills feitas em grupo aparecem como \"Kill grupo\": em grupo o jogo dá a kill a todos os membros próximos, então outro pode ter feito." },
+            { en = "The detail of a group kill shows your party: class icon, name and level of each member.",
+              es = "El detalle de una kill en grupo muestra tu party: ícono de clase, nombre y nivel de cada miembro.",
+              pt = "O detalhe de uma kill em grupo mostra a sua party: ícone de classe, nome e nível de cada membro." },
+            { en = "The record detail is taller and in two columns, so long lines (like who else hit you) no longer spill out.",
+              es = "El detalle de un registro es más alto y en dos columnas, así las líneas largas (como quién más te golpeó) ya no se salen.",
+              pt = "O detalhe de um registro é mais alto e em duas colunas, assim as linhas longas (como quem mais atacou você) não saem mais do quadro." },
+        },
+    },
+    {
         version = "0.13.0", date = { 2026, 11, 26 },
         items = {
             { en = "New welcome window, with a quick setup for language, theme, sharing, the minimap button and alerts.",

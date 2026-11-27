@@ -47,7 +47,7 @@ end)
 -- Slash commands ---------------------------------------------------------------
 
 local function typeWord(rec)
-    if rec.type == "kill" then return L.type_kill end
+    if rec.type == "kill" then return rec.group and L.type_kill_group or L.type_kill end
     if rec.type == "death" then return L.type_death end
     if rec.type == "duel" then
         return rec.result == "win" and L.type_duel_win or L.type_duel_loss

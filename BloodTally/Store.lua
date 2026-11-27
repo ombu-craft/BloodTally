@@ -189,7 +189,7 @@ local function describe(rec)
     local guild = o.guild and ("<" .. o.guild .. ">") or "<?>"
     local L = KB.L
     local word = rec.type
-    if rec.type == "kill" then word = L.type_kill
+    if rec.type == "kill" then word = rec.group and L.type_kill_group or L.type_kill
     elseif rec.type == "death" then word = L.type_death
     elseif rec.type == "duel" then word = (rec.result == "win") and L.type_duel_win or L.type_duel_loss end
     return ("%s %s %s (%s%s)"):format(word, o.name or "?", guild,
@@ -272,9 +272,7 @@ end
 function Store.Query(typeFilter, text)
     local guid = UnitGUID("player")
     local out = {}
-    local records = BloodTallyDB.records
-    for i = #records, 1, -1 do
-        local r = records[i]
+    local function consider(r)
         if r.me and r.me.guid == guid and r.context == "world"
             and (typeFilter == "all" or r.type == typeFilter) then
             local match = true
@@ -287,6 +285,8 @@ function Store.Query(typeFilter, text)
             if match then out[#out + 1] = r end
         end
     end
+    local records = BloodTallyDB.records
+    for i = #records, 1, -1 do consider(records[i]) end
     return out
 end
 
