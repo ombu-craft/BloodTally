@@ -29,6 +29,8 @@ only the latest versions, with shorter texts (see `BloodTally/Changelog.lua`).
 - After an update, the first login prints "updated to vX" in chat instead of
   the usual "loaded" line.
 - My Records shows your own level in each fight, as a column and in the detail.
+- The login message now says that `/btally` opens the window and `/btally help`
+  lists the commands (it used to say `/btally` listed them).
 
 ## 0.12.1 (2026-11-23)
 
@@ -44,3 +46,9 @@ only the latest versions, with shorter texts (see `BloodTally/Changelog.lua`).
 - Per-guild totals are synced; guild changes are handled.
 - Kills made before the addon was installed count in personal totals.
 - Totals can be filtered by guild.
+
+## 0.11.0 (2026-11-21)
+
+- First public release: a log of open-world PvP kills, deaths and duels, with
+  vendettas, a guild leaderboard synced between members, a minimap button,
+  themes, and English, Spanish and Portuguese.

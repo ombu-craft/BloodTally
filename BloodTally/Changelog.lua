@@ -5,7 +5,7 @@ local ADDON, KB = ...
 --
 -- Keep items short and player-facing. The full history, with more detail, lives in
 -- CHANGELOG.md (also pasted into each CurseForge upload). The window only shows the
--- newest News.MAX_SHOWN versions, so old entries here can be deleted at any time.
+-- newest MAX_NEWS versions (UI/Intro.lua), so old entries here can be deleted at any time.
 
 KB.Changelog = {
     {
