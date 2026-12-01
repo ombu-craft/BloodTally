@@ -9,6 +9,17 @@ local ADDON, KB = ...
 
 KB.Changelog = {
     {
+        version = "0.13.3", date = { 2026, 12, 1 },
+        items = {
+            { en = "Fixed: the vendetta alert never appeared on screen. It now shows, with its sound and voice emote.",
+              es = "Corregido: el aviso de vendetta nunca aparecía en pantalla. Ahora se muestra, con su sonido y su emote de voz.",
+              pt = "Corrigido: o aviso de vendetta nunca aparecia na tela. Agora aparece, com som e emote de voz." },
+            { en = "/btally vendetta log lists the alerts you got, including the warnings from guildmates.",
+              es = "/btally vendetta log lista los avisos recibidos, incluidos los de compañeros de hermandad.",
+              pt = "/btally vendetta log lista os avisos recebidos, incluindo os de colegas de guilda." },
+        },
+    },
+    {
         version = "0.13.2", date = { 2026, 12, 1 },
         items = {
             { en = "Fights: kills and deaths in a row in the same zone form a fight. A record that was part of one links to its card, with the result, your rivals and tags like Comeback or Revenge.",

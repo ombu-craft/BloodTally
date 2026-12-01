@@ -227,6 +227,8 @@ local function check(unit)
             end
             reported[key] = now
             pcall(C_ChatInfo.SendAddonMessage, PREFIX, ("S|%s|%s"):format(guid, zone), "WHISPER", owner)
+            local seen = KB.GetCached(guid)
+            KB.Vendetta.Log("sent", guid, seen and seen.name, zone, shortName(owner))
         end
     end
 end

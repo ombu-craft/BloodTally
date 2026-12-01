@@ -120,23 +120,28 @@ end)
 -- Alert ------------------------------------------------------------------------
 
 local frame
+local ALERT_FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 
+-- Up to 0.13.2 this asked for the strata "FULLSCREEN_UI", which does not exist: the
+-- call failed, the frame was left half built and every alert ended in an error
+-- instead of a message. The frame is now kept only once it is complete.
 local function buildFrame()
-    frame = CreateFrame("Frame", "BloodTallyVendettaAlert", UIParent)
-    frame:SetSize(640, 70)
-    frame:SetPoint("TOP", UIParent, "TOP", 0, -170)
-    frame:SetFrameStrata("FULLSCREEN_UI")
-    frame:Hide()
+    local f = CreateFrame("Frame", "BloodTallyVendettaAlert", UIParent)
+    f:SetSize(640, 70)
+    f:SetPoint("TOP", UIParent, "TOP", 0, -170)
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:Hide()
 
-    frame.title = frame:CreateFontString(nil, "OVERLAY")
-    frame.title:SetFont(STANDARD_TEXT_FONT, 30, "OUTLINE")
-    frame.title:SetPoint("TOP", frame, "TOP", 0, 0)
+    f.title = f:CreateFontString(nil, "OVERLAY")
+    f.title:SetFont(ALERT_FONT, 30, "OUTLINE")
+    f.title:SetPoint("TOP", f, "TOP", 0, 0)
 
-    frame.sub = frame:CreateFontString(nil, "OVERLAY")
-    frame.sub:SetFont(STANDARD_TEXT_FONT, 15, "OUTLINE")
-    frame.sub:SetPoint("TOP", frame.title, "BOTTOM", 0, -4)
+    f.sub = f:CreateFontString(nil, "OVERLAY")
+    f.sub:SetFont(ALERT_FONT, 15, "OUTLINE")
+    f.sub:SetPoint("TOP", f.title, "BOTTOM", 0, -4)
 
-    frame:SetScript("OnUpdate", function(self, elapsed)
+    f.t = 0
+    f:SetScript("OnUpdate", function(self, elapsed)
         self.t = self.t + elapsed
         if self.t < HOLD then
             self:SetAlpha(1)
@@ -145,13 +150,53 @@ local function buildFrame()
             if a <= 0 then self:Hide() else self:SetAlpha(a) end
         end
     end)
+    frame = f
 end
 
 local function coloredName(e)
     local name = e.name or L.unknown
     local c = e.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[e.class]
-    if c then return ("|cff%02x%02x%02x%s|r"):format(c.r * 255, c.g * 255, c.b * 255, name) end
+    if c then
+        local function byte(v) return math.floor(v * 255 + 0.5) end
+        return ("|cff%02x%02x%02x%s|r"):format(byte(c.r), byte(c.g), byte(c.b), name)
+    end
     return name
+end
+
+-- Log of alerts -----------------------------------------------------------------
+-- What happened and when, so it can be checked afterwards: "seen" (you saw one of
+-- your vendettas), "ally" (a guildmate warned you) and "sent" (you warned a
+-- guildmate about one of theirs). Newest last, capped. /btally vendetta log prints it.
+
+local LOG_MAX = 200
+
+function V.Log(kind, guid, name, zone, who, shown)
+    local db = BloodTallyDB
+    db.vendettaLog = db.vendettaLog or {}
+    local log = db.vendettaLog
+    log[#log + 1] = { ts = time(), kind = kind, guid = guid, name = name, zone = zone, who = who,
+        shown = shown and true or nil }
+    while #log > LOG_MAX do table.remove(log, 1) end
+end
+
+local function printLog(arg)
+    local log = BloodTallyDB.vendettaLog or {}
+    if #log == 0 then KB.print(L.vendetta_log_empty) return end
+    local n = math.max(1, math.min(50, tonumber(arg) or 10))
+    KB.print(L.vendetta_log_title:format(math.min(n, #log), #log))
+    for i = math.max(1, #log - n + 1), #log do
+        local e = log[i]
+        local when = date("%d/%m %H:%M", e.ts)
+        local name, zone, who = e.name or L.unknown, e.zone or "?", e.who or "?"
+        if e.kind == "ally" then
+            print("  " .. L.vendetta_log_ally:format(when, who, name, zone)
+                .. (e.shown and "" or (" " .. L.vendetta_log_noalert)))
+        elseif e.kind == "sent" then
+            print("  " .. L.vendetta_log_sent:format(when, who, name, zone))
+        else
+            print("  " .. L.vendetta_log_seen:format(when, name, zone))
+        end
+    end
 end
 
 -- spotter/zone are set for an alert that came from a guildmate who saw them:
@@ -181,17 +226,21 @@ end
 -- A guildmate saw one of my vendettas (see VendettaNet.lua). Shares the alert
 -- cooldown with my own sightings, so I am not warned twice for the same player.
 function V.AllySighting(guid, spotter, zone)
-    if not settings().vendettaAlert then return end
     local list = mine()
     local e = list and list[guid]
     if not (e and e.active) then return end
+
+    local now = GetTime()
+    local show = settings().vendettaAlert
+        and not (lastAlert[guid] and now - lastAlert[guid] < (settings().vendettaCooldown or 60))
+    V.Log("ally", guid, e.name, zone, spotter, show)
+    if not settings().vendettaAlert then return end
 
     e.lastSeen = time()
     e.lastZone = zone
     KB.Fire("VENDETTA_CHANGED")
 
-    local now = GetTime()
-    if lastAlert[guid] and now - lastAlert[guid] < (settings().vendettaCooldown or 60) then return end
+    if not show then return end
     lastAlert[guid] = now
     showAlert(e, spotter, zone)
 end
@@ -231,6 +280,7 @@ local function check(unit)
     local now = GetTime()
     if lastAlert[guid] and now - lastAlert[guid] < (settings().vendettaCooldown or 60) then return end
     lastAlert[guid] = now
+    V.Log("seen", guid, e.name, e.lastZone, nil, true)
     showAlert(e)
     doEmote()
 end
@@ -341,6 +391,8 @@ function V.Command(rest)
         removeByArg(arg)
     elseif sub == "list" then
         printList()
+    elseif sub == "log" then
+        printLog(arg)
     elseif sub == "alert" then
         toggle("vendettaAlert", L.vendetta_alert_on, L.vendetta_alert_off)
     elseif sub == "sound" then
@@ -379,9 +431,12 @@ function V.Command(rest)
         end
     elseif sub == "test" then
         local me = { name = UnitName("player"), class = select(2, UnitClass("player")), kills = 1, deaths = 3 }
-        showAlert(me)
-        doEmote()
-        if arg == "ally" then showAlert(me, "Someone", GetZoneText()) end
+        if arg == "ally" then
+            showAlert(me, "Someone", GetZoneText())
+        else
+            showAlert(me)
+            doEmote()
+        end
     else
         KB.print(L.vendetta_usage)
     end
