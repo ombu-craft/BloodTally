@@ -4,7 +4,7 @@ local ADDON, KB = ...
 -- rivals, the run of kills and deaths, the tags it earned and, on demand, the
 -- history record by record. A rival or a record that was not really part of the
 -- fight can be removed (from the fight only, never from My records). Two buttons at
--- the bottom: post a line to the party chat, or take a screenshot of the card
+-- the bottom: post a line to the guild chat, or take a screenshot of the card
 -- without its controls.
 
 local FightCard = {}
@@ -273,13 +273,29 @@ KB.On("SCREENSHOT_FAILED", function()
     KB.print(KB.L.fight_shot_fail)
 end)
 
--- One line for the party chat ({rt8} shows as the skull raid icon).
+-- One line for the guild chat ({rt8} shows as the skull raid icon). The whole guild
+-- reads it, so a popup shows the line and asks before it is sent.
+local SHARE_POPUP = "BLOODTALLY_SHARE_FIGHT"
+StaticPopupDialogs[SHARE_POPUP] = {
+    text = "%s",
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function(_, msg)
+        if type(msg) == "string" then SendChatMessage(msg, "GUILD") end
+    end,
+    OnShow = function(self) self:Raise() end,    -- above the fight card
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+
 local function share()
     local f = current
     if not f then return end
     local L = KB.L
-    if not (IsInGroup and IsInGroup()) then
-        KB.print(L.fight_share_nogroup)
+    if not (IsInGuild and IsInGuild()) then
+        KB.print(L.fight_share_noguild)
         return
     end
     local tags = {}
@@ -293,7 +309,14 @@ local function share()
     -- Chat lines hold 255 bytes: name fewer rivals if it would not fit.
     local msg = compose(3)
     if #msg > 255 then msg = compose(1) end
-    if #msg <= 255 then SendChatMessage(msg, "PARTY") end
+    if #msg > 255 then return end
+
+    local popup = StaticPopupDialogs[SHARE_POPUP]
+    popup.text = L.fight_share_confirm
+    popup.button1 = L.fight_share_yes
+    popup.button2 = L.fight_share_no
+    local preview = msg:gsub(" {rt8}$", "")
+    StaticPopup_Show(SHARE_POPUP, preview, nil, msg)
 end
 
 function FightCard.Show(fight)
