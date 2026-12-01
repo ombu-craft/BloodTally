@@ -193,8 +193,13 @@ local function updateGroup(rec)
     if not (rec and rec.type == "kill" and rec.group) then return end
 
     local g = rec.group
-    local fmt = g.raid and L.info_group_raid or L.info_group_party
-    groupHeader.text:SetText(fmt:format(g.size or 0))
+    if g.near then           -- recorded since 0.13.2: count the members near you
+        groupHeader.text:SetText((g.raid and L.info_group_raid_near or L.info_group_near)
+            :format(g.near + (g.raid and 0 or (g.unknown or 0))))
+    else
+        local fmt = g.raid and L.info_group_raid or L.info_group_party
+        groupHeader.text:SetText(fmt:format(g.size or 0))
+    end
     groupHeader:SetWidth(groupHeader.text:GetStringWidth() + 4)
     groupHeader:Show()
 
@@ -214,6 +219,9 @@ local function updateGroup(rec)
             if m.level then sub[#sub + 1] = L.lvl_short:format(m.level) end
             if m.class then sub[#sub + 1] = KB.ClassName(m.class) end
             chip.sub:SetText(table.concat(sub, " "))
+            chip.target:SetShown(m.target == true)
+            chip.member = m
+            chip.measured = g.near ~= nil
             chip:Show()
         end
     end
@@ -223,6 +231,16 @@ local function updateDetail()
     local rec = state.selected
     detailSide:SetText("")
     updateGroup(rec)
+    local link = detailBody.fightLink
+    link.fight = rec and KB.Fights.For(rec) or nil
+    link:SetShown(link.fight ~= nil)
+    -- The link takes the last line of the card when there is a fight.
+    if detailBody.SetMaxLines then detailBody:SetMaxLines(link.fight and 4 or 5) end
+    if link.fight then
+        local fight = link.fight
+        link.text:SetText(L.fight_part:format(fight.kills, fight.deaths, KB.Fights.Names(fight, 2)) .. "  >")
+        link:SetWidth(link.text:GetStringWidth() + 20)
+    end
     if not rec then
         detailTitle:SetText(colored(L.detail_none, C.muted))
         detailBody:SetText(L.detail_hint)
@@ -820,6 +838,24 @@ local function createFooter(f)
     detailBody:SetSpacing(3)
     if detailBody.SetMaxLines then detailBody:SetMaxLines(5) end   -- never spill out of the card
 
+    -- Under the body: the fight this record was part of. Opens its card (UI/Fight.lua).
+    local link = CreateFrame("Button", nil, card)
+    link:SetHeight(14)
+    link:SetPoint("TOPLEFT", detailBody, "BOTTOMLEFT", 0, -3)
+    link.icon = link:CreateTexture(nil, "ARTWORK")
+    link.icon:SetSize(12, 12)
+    link.icon:SetPoint("LEFT")
+    link.icon:SetTexture("Interface\\Cursor\\Attack")
+    link.text = newFS(link, 12, C.gold)
+    link.text:SetPoint("LEFT", link.icon, "RIGHT", 4, 0)
+    link:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
+    link:SetScript("OnLeave", function(self) self.text:SetTextColor(C.gold[1], C.gold[2], C.gold[3]) end)
+    link:SetScript("OnClick", function(self)
+        if self.fight then KB.FightCard.Show(self.fight) end
+    end)
+    link:Hide()
+    detailBody.fightLink = link
+
     -- Right column: shown only for group kills. Header on the title line, then the
     -- party members as chips (2 x 2), or the explanation when there are none.
     local sideX = 14 + DETAIL_LEFT_W + 20
@@ -879,6 +915,30 @@ local function createFooter(f)
         chip.sub:SetPoint("TOPLEFT", chip.name, "BOTTOMLEFT", 0, -2)
         chip.sub:SetWidth(chipW - FACE - 14)
         chip.sub:SetWordWrap(false)
+
+        -- Sword on the ring: this member had your victim targeted.
+        chip.target = chip:CreateTexture(nil, "OVERLAY")
+        chip.target:SetSize(14, 14)
+        chip.target:SetPoint("CENTER", ring, "BOTTOMRIGHT", -3, 3)
+        chip.target:SetTexture("Interface\\Cursor\\Attack")
+        chip.target:Hide()
+
+        chip:EnableMouse(true)
+        chip:SetScript("OnEnter", function(self)
+            local m = self.member
+            if not m then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            local c = classColor(m.class)
+            GameTooltip:AddLine(m.name or L.unknown, c[1], c[2], c[3])
+            if m.dist then
+                GameTooltip:AddLine(L.info_member_dist:format(m.dist), 1, 1, 1)
+            elseif m.near == nil and self.measured then
+                GameTooltip:AddLine(L.info_member_unknown, 0.7, 0.7, 0.7, true)
+            end
+            if m.target then GameTooltip:AddLine(L.info_member_target, 1, 0.82, 0, true) end
+            GameTooltip:Show()
+        end)
+        chip:SetScript("OnLeave", function() GameTooltip:Hide() end)
         chip:Hide()
         groupChips[i] = chip
     end
@@ -1368,6 +1428,19 @@ function Window.OpenSettings()
     state.tab = "settings"
     frame:Show()
     refresh()
+end
+
+-- The fight card hides this window while it takes its screenshot.
+local hiddenForShot = false
+function Window.HideForShot(hide)
+    if not frame then return end
+    if hide then
+        hiddenForShot = frame:IsShown()
+        if hiddenForShot then frame:Hide() end
+    elseif hiddenForShot then
+        hiddenForShot = false
+        frame:Show()
+    end
 end
 
 -- The welcome and What's new tabs live in UI/Intro.lua.

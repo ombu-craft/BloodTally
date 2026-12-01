@@ -9,6 +9,23 @@ local ADDON, KB = ...
 
 KB.Changelog = {
     {
+        version = "0.13.2", date = { 2026, 12, 1 },
+        items = {
+            { en = "Fights: kills and deaths in a row in the same zone form a fight. A record that was part of one links to its card, with the result, your rivals and tags like Comeback or Revenge.",
+              es = "Peleas: las kills y muertes seguidas en la misma zona forman una pelea. Un registro que fue parte de una enlaza a su tarjeta, con el resultado, tus rivales y etiquetas como Comeback o Venganza.",
+              pt = "Lutas: kills e mortes seguidas na mesma zona formam uma luta. Um registro que fez parte de uma leva ao seu cartão, com o resultado, seus rivais e marcas como Virada ou Vingança." },
+            { en = "Share a fight: post it to the party chat, or take a screenshot of its card. /btally fight opens your latest one.",
+              es = "Comparte una pelea: envíala al chat del grupo o saca una captura de su tarjeta. /btally fight abre la última.",
+              pt = "Compartilhe uma luta: envie ao chat do grupo ou tire uma captura do cartão. /btally fight abre a mais recente." },
+            { en = "A kill counts as a group kill only if a group member was near you: a party in another zone no longer makes it one.",
+              es = "Una kill cuenta como de grupo solo si algún miembro estaba cerca tuyo: una party en otra zona ya no la convierte en una.",
+              pt = "Uma kill conta como de grupo só se algum membro estava perto de você: uma party em outra zona não a torna mais uma." },
+            { en = "The kill detail shows only the members who were near, with a sword on those who had your victim targeted.",
+              es = "El detalle de la kill muestra solo a los miembros que estaban cerca, con una espada en los que tenían a tu víctima de objetivo.",
+              pt = "O detalhe da kill mostra só os membros que estavam perto, com uma espada nos que tinham a sua vítima como alvo." },
+        },
+    },
+    {
         version = "0.13.1", date = { 2026, 11, 26 },
         items = {
             { en = "Kills made while in a group are marked as \"Group kill\": in a group the game gives the kill to every nearby member, so someone else may have landed it.",

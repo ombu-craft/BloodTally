@@ -76,32 +76,118 @@ end
 
 -- Who you were grouped with when a kill counted. In a group the game gives the
 -- honorable kill to every member nearby, so a group kill may have been landed by
--- someone else. Party members are listed; for a raid only its size is kept.
-local function groupSnapshot()
+-- someone else. The combat log is closed to addons, so who hit the victim cannot be
+-- known; instead each member is checked for being near you and for targeting the
+-- victim. A kill counts as a group kill only if some member was (or may have been)
+-- near: a party spread over other zones does not make it one.
+
+local NEAR_YARDS = 100      -- roughly the range in which the game shares the kill
+
+local function playerSpot()
+    local px, py, pinst
+    if UnitPosition then
+        local y, x, _, inst = UnitPosition("player")
+        y, x, inst = KB.safe(y), KB.safe(x), KB.safe(inst)
+        if type(x) == "number" and type(y) == "number" then px, py, pinst = x, y, inst end
+    end
+    local pmap = C_Map and C_Map.GetBestMapForUnit and KB.safe(C_Map.GetBestMapForUnit("player"))
+    return px, py, pinst, pmap
+end
+
+-- true (near), false (far: offline, other zone, out of range) or nil (cannot tell),
+-- plus the distance in yards when the client gives positions.
+local function memberNear(unit, px, py, pinst, pmap)
+    if KB.safe(UnitIsConnected(unit)) == false then return false end
+    if px and UnitPosition then
+        local y, x, _, inst = UnitPosition(unit)
+        y, x, inst = KB.safe(y), KB.safe(x), KB.safe(inst)
+        if type(x) == "number" and type(y) == "number" and inst == pinst then
+            local d = math.sqrt((x - px) ^ 2 + (y - py) ^ 2)
+            return d <= NEAR_YARDS, math.floor(d + 0.5)
+        end
+        if inst and pinst and inst ~= pinst then return false end
+    end
+    if UnitInRange then
+        local inRange, checked = UnitInRange(unit)
+        if KB.safe(inRange) == true and KB.safe(checked) ~= false then return true end
+    end
+    if pmap and C_Map and C_Map.GetBestMapForUnit then
+        local m = KB.safe(C_Map.GetBestMapForUnit(unit))
+        if m and m ~= pmap then return false end
+    end
+    return nil
+end
+
+local function targeting(unit, victimGuid)
+    if not victimGuid then return nil end
+    return KB.safe(UnitGUID(unit .. "target")) == victimGuid or nil
+end
+
+local function debugLine(g)
+    if not (BloodTallyDB.settings and BloodTallyDB.settings.debug) then return end
+    local parts = {}
+    for _, m in ipairs(g.all or {}) do
+        parts[#parts + 1] = ("%s near=%s%s%s"):format(m.name or "?", tostring(m.near),
+            m.dist and (" " .. m.dist .. "yd") or "", m.target and " target" or "")
+    end
+    KB.print(("group check: %s, %d near, %d unknown. %s"):format(g.raid and "raid" or "party",
+        g.near or 0, g.unknown or 0, table.concat(parts, "; ")))
+end
+
+local function groupSnapshot(victimGuid)
     if not (IsInGroup and IsInGroup()) then return nil end
     local raid = IsInRaid and IsInRaid() or false
-    local g = { size = GetNumGroupMembers and KB.safe(GetNumGroupMembers()) or nil, raid = raid or nil }
+    local size = GetNumGroupMembers and KB.safe(GetNumGroupMembers()) or nil
+    local px, py, pinst, pmap = playerSpot()
+    local g = { size = size, raid = raid or nil, near = 0, unknown = 0, all = {} }
+
+    local units = {}
+    if raid then
+        for i = 1, 40 do units[#units + 1] = "raid" .. i end
+    else
+        for i = 1, 4 do units[#units + 1] = "party" .. i end
+    end
+    for _, unit in ipairs(units) do
+        if UnitExists(unit) and not UnitIsUnit(unit, "player") then
+            local near, dist = memberNear(unit, px, py, pinst, pmap)
+            local _, class = UnitClass(unit)
+            local m = {
+                name = KB.safe(UnitName(unit)),
+                guid = KB.safe(UnitGUID(unit)),
+                class = KB.safe(class),
+                level = KB.safe(UnitLevel(unit)),
+                near = near, dist = dist,
+                target = targeting(unit, victimGuid),
+            }
+            if near == true then g.near = g.near + 1
+            elseif near == nil then g.unknown = g.unknown + 1 end
+            if m.target then g.targets = (g.targets or 0) + 1 end
+            g.all[#g.all + 1] = m
+        end
+    end
+    debugLine(g)
+
+    if g.near == 0 and g.unknown == 0 then
+        KB.Count("kill_group_all_far")
+        return nil                   -- grouped, but nobody could have shared it
+    end
+    KB.Count(g.near > 0 and "kill_group_near" or "kill_group_unknown")
+
+    -- A party keeps the members that were (or may have been) near; a raid keeps counts.
     if not raid then
         g.members = {}
-        for i = 1, 4 do
-            local unit = "party" .. i
-            if UnitExists(unit) then
-                local _, class = UnitClass(unit)
-                g.members[#g.members + 1] = {
-                    name = KB.safe(UnitName(unit)),
-                    guid = KB.safe(UnitGUID(unit)),
-                    class = KB.safe(class),
-                    level = KB.safe(UnitLevel(unit)),
-                }
-            end
+        for _, m in ipairs(g.all) do
+            if m.near ~= false then g.members[#g.members + 1] = m end
         end
-        g.size = g.size or (#g.members + 1)
+        g.size = g.size or (#g.all + 1)
     end
+    g.all = nil
     return g
 end
 
 local function buildKill(victim, now)
-    local rec = { type = "kill", confidence = "none", other = {}, group = groupSnapshot() }
+    local rec = { type = "kill", confidence = "none", other = {},
+        group = groupSnapshot(victim and victim.guid) }
     if victim then
         local c = KB.GetCached(victim.guid) or {}
         rec.confidence = "unit"

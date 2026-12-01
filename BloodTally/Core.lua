@@ -96,6 +96,7 @@ local function printHelp()
     line("/btally lang [en|es|pt|auto]", L.help_lang)
     line("/btally scale <n>", L.help_scale)
     line("/btally opacity <n>", L.help_opacity)
+    line("/btally fight", L.help_fight)
     line("/btally debug", L.help_debug)
     line("/btally reset", L.help_reset)
 end
@@ -108,6 +109,8 @@ SlashCmdList.BLOODTALLY = function(input)
         KB.Window.Toggle()
     elseif cmd == "welcome" then
         KB.Intro.Show("welcome")
+    elseif cmd == "fight" then
+        KB.FightCard.ShowLatest()
     elseif cmd == "news" then
         KB.Intro.Show("news")
     elseif cmd == "options" or cmd == "config" then

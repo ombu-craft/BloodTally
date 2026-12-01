@@ -152,6 +152,7 @@ function Fancy.window(name, width, previous)
     close:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 0.25, 0.25) end)
     close:SetScript("OnLeave", function(self) self.text:SetTextColor(C.muted[1], C.muted[2], C.muted[3]) end)
     close:SetScript("OnClick", function() f:Hide() end)
+    f.close = close
 
     -- UISpecialFrames needs a global name (Escape closes it); register it once.
     if not _G[name] then tinsert(UISpecialFrames, name) end

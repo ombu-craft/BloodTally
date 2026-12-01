@@ -2,7 +2,7 @@
 ## Title: BloodTally
 ## Notes: Records your player kills and deaths to players, with details.
 ## Author: Julio
-## Version: 0.13.1
+## Version: 0.13.2
 ## SavedVariables: BloodTallyDB
 
 Locale\Locale.lua
@@ -12,6 +12,7 @@ Locale\ptBR.lua
 Util.lua
 UnitCache.lua
 Store.lua
+Fights.lua
 Capture\Kills.lua
 Capture\Deaths.lua
 Capture\Duels.lua
@@ -22,6 +23,7 @@ Changelog.lua
 UI\Themes.lua
 UI\Fancy.lua
 UI\Window.lua
+UI\Fight.lua
 UI\Intro.lua
 UI\Options.lua
 UI\Minimap.lua
