@@ -120,9 +120,10 @@ local function intruderDeath(list, first, last)
     return true
 end
 
--- The fight `rec` belongs to, or nil when it was a lone kill or death.
-function Fights.For(rec)
-    if not (rec and (rec.type == "kill" or rec.type == "death") and rec.context == "world") then return nil end
+-- The run of linked records around `rec`: the list and the first and last index.
+-- Records removed by hand still link their neighbours, so removing a rival never
+-- splits a fight in two.
+local function chain(rec)
     local list = mine()
     local i
     for k = #list, 1, -1 do
@@ -132,9 +133,66 @@ function Fights.For(rec)
     local first, last = i, i
     while first > 1 and linked(list[first - 1], list[first]) do first = first - 1 end
     while last < #list and linked(list[last], list[last + 1]) do last = last + 1 end
-    while last > first and intruderDeath(list, first, last) do last = last - 1 end
-    if first == last or i > last then return nil end
-    return build(list, first, last)
+    return list, first, last
+end
+
+-- The fight `rec` belongs to, or nil when it was a lone kill or death. Records the
+-- player removed from their fight (rec.noFight) are left out; they stay in My records.
+function Fights.For(rec)
+    if not (rec and (rec.type == "kill" or rec.type == "death") and rec.context == "world") then return nil end
+    if rec.noFight then return nil end
+    local list, first, last = chain(rec)
+    if not list then return nil end
+    local span, removed = {}, {}
+    for k = first, last do
+        if list[k].noFight then removed[#removed + 1] = list[k]
+        else span[#span + 1] = list[k] end
+    end
+    local n = #span
+    while n > 1 and intruderDeath(span, 1, n) do n = n - 1 end
+    if n < 2 then return nil end
+    for k = 1, n do
+        if span[k] == rec then
+            local f = build(span, 1, n)
+            if f then f.removed = removed end   -- taken out by hand; Fights.Restore undoes it
+            return f
+        end
+    end
+    return nil
+end
+
+-- Puts back everything that was removed by hand from this fight.
+function Fights.Restore(fight)
+    for _, r in ipairs(fight.removed or {}) do r.noFight = nil end
+    KB.Fire("FIGHTS_CHANGED")
+end
+
+-- Removing by hand: a rival who was not really part of the fight, or one record.
+-- Only the fight changes; nothing is deleted from the records.
+function Fights.ExcludeRival(fight, guid)
+    for _, r in ipairs(fight.records) do
+        if r.other and r.other.guid == guid then r.noFight = true end
+    end
+    KB.Fire("FIGHTS_CHANGED")
+end
+
+function Fights.ExcludeRecord(rec)
+    rec.noFight = true
+    KB.Fire("FIGHTS_CHANGED")
+end
+
+-- Puts a removed record back, with the other removed records of the same rival.
+function Fights.Include(rec)
+    local guid = rec.other and rec.other.guid
+    local list, first, last = chain(rec)
+    if list and guid then
+        for k = first, last do
+            local r = list[k]
+            if r.noFight and r.other and r.other.guid == guid then r.noFight = nil end
+        end
+    end
+    rec.noFight = nil
+    KB.Fire("FIGHTS_CHANGED")
 end
 
 -- Your most recent fight, or nil.

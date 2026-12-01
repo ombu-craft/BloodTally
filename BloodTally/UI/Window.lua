@@ -232,15 +232,20 @@ local function updateDetail()
     detailSide:SetText("")
     updateGroup(rec)
     local link = detailBody.fightLink
+    link.rec = rec
     link.fight = rec and KB.Fights.For(rec) or nil
-    link:SetShown(link.fight ~= nil)
-    -- The link takes the last line of the card when there is a fight.
-    if detailBody.SetMaxLines then detailBody:SetMaxLines(link.fight and 4 or 5) end
+    link.removed = rec and rec.noFight or nil      -- taken out of its fight by hand
+    local shown = link.fight ~= nil or link.removed ~= nil
+    link:SetShown(shown)
+    -- The link takes the last line of the card.
+    if detailBody.SetMaxLines then detailBody:SetMaxLines(shown and 4 or 5) end
     if link.fight then
         local fight = link.fight
         link.text:SetText(L.fight_part:format(fight.kills, fight.deaths, KB.Fights.Names(fight, 2)) .. "  >")
-        link:SetWidth(link.text:GetStringWidth() + 20)
+    elseif link.removed then
+        link.text:SetText(L.fight_removed .. "  >")
     end
+    if shown then link:SetWidth(link.text:GetStringWidth() + 20) end
     if not rec then
         detailTitle:SetText(colored(L.detail_none, C.muted))
         detailBody:SetText(L.detail_hint)
@@ -851,7 +856,11 @@ local function createFooter(f)
     link:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
     link:SetScript("OnLeave", function(self) self.text:SetTextColor(C.gold[1], C.gold[2], C.gold[3]) end)
     link:SetScript("OnClick", function(self)
-        if self.fight then KB.FightCard.Show(self.fight) end
+        if self.fight then
+            KB.FightCard.Show(self.fight)
+        elseif self.removed and self.rec then
+            KB.Fights.Include(self.rec)         -- back into its fight
+        end
     end)
     link:Hide()
     detailBody.fightLink = link
@@ -1474,6 +1483,10 @@ KB.Register("RECORD_ADDED", function()
 end)
 
 KB.Register("RECORDS_RESET", function()
+    if frame and frame:IsShown() then refresh() end
+end)
+
+KB.Register("FIGHTS_CHANGED", function()
     if frame and frame:IsShown() then refresh() end
 end)
 
