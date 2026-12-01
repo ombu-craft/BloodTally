@@ -204,6 +204,16 @@ function Store.AddRecord(rec)
     rec.zone = rec.zone or GetZoneText()
     rec.subzone = rec.subzone or GetSubZoneText()
     rec.context = rec.context or KB.GetContext()
+    -- Where it happened (since 0.14.0), for the route on the fight card. For a kill
+    -- this is where you stood, not the victim: the game hides enemy positions.
+    if rec.pos == nil and (rec.type == "kill" or rec.type == "death") then
+        rec.pos = KB.PlayerSpot()
+        if db.settings.debug then
+            local p = rec.pos
+            KB.print(p and ("position: map %s  %.2f, %.2f"):format(tostring(p.map), (p.x or 0) * 100, (p.y or 0) * 100)
+                or "position: not available")
+        end
+    end
     db.seq = db.seq + 1
     rec.id = ("%s:%d:%d"):format(rec.me.guid or "?", rec.ts, db.seq)
 

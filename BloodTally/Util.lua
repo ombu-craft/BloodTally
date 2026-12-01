@@ -36,6 +36,39 @@ function KB.WeekKey(ts)
     return date("%Y-%W", ts or time())
 end
 
+-- Where the player is right now: { map, x, y } on the zone map (x and y from 0 to 1,
+-- as the world map shows them) and, when the client gives it, { wx, wy } in world
+-- yards. nil when nothing can be read (instances hide positions).
+function KB.PlayerSpot()
+    local pos = {}
+    if C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition then
+        local ok, map = pcall(C_Map.GetBestMapForUnit, "player")
+        map = ok and KB.safe(map)
+        if type(map) == "number" then
+            local ok2, point = pcall(C_Map.GetPlayerMapPosition, map, "player")
+            if ok2 and point and point.GetXY then
+                local x, y = point:GetXY()
+                x, y = KB.safe(x), KB.safe(y)
+                if type(x) == "number" and type(y) == "number" and (x > 0 or y > 0) then
+                    pos.map = map
+                    pos.x = math.floor(x * 10000 + 0.5) / 10000
+                    pos.y = math.floor(y * 10000 + 0.5) / 10000
+                end
+            end
+        end
+    end
+    if UnitPosition then
+        local ok, wy, wx = pcall(UnitPosition, "player")
+        wy, wx = ok and KB.safe(wy), ok and KB.safe(wx)
+        if type(wx) == "number" and type(wy) == "number" then
+            pos.wx = math.floor(wx * 10 + 0.5) / 10
+            pos.wy = math.floor(wy * 10 + 0.5) / 10
+        end
+    end
+    if next(pos) == nil then return nil end
+    return pos
+end
+
 -- Debug counters: /btally debug toggles them; results land in BloodTallyDB.debug.
 function KB.Count(key)
     local db = BloodTallyDB

@@ -9,6 +9,17 @@ local ADDON, KB = ...
 
 KB.Changelog = {
     {
+        version = "0.14.0", date = { 2026, 12, 1 },
+        items = {
+            { en = "The fight card has a map: the zone zoomed to the fight, with a numbered point per kill and death and a line joining them in order.",
+              es = "La tarjeta de la pelea tiene un mapa: la zona con zoom a la pelea, con un punto numerado por cada kill y muerte y una línea que los une en orden.",
+              pt = "O cartão da luta tem um mapa: a zona com zoom na luta, com um ponto numerado para cada kill e morte e uma linha ligando-os em ordem." },
+            { en = "Kills and deaths now save where they happened. The map shows for fights recorded from this version on.",
+              es = "Las kills y muertes ahora guardan dónde ocurrieron. El mapa aparece en las peleas registradas desde esta versión.",
+              pt = "As kills e mortes agora salvam onde aconteceram. O mapa aparece nas lutas registradas a partir desta versão." },
+        },
+    },
+    {
         version = "0.13.3", date = { 2026, 12, 1 },
         items = {
             { en = "Fixed: the vendetta alert never appeared on screen. It now shows, with its sound and voice emote.",

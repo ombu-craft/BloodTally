@@ -195,6 +195,78 @@ function Fights.Include(rec)
     KB.Fire("FIGHTS_CHANGED")
 end
 
+-- The route of a fight on the map -------------------------------------------------
+-- Records keep their position since 0.14.0 (rec.pos, see KB.PlayerSpot).
+
+-- The records of the fight that have a position, on the map most of them share:
+-- { map = id, points = { { i = place in the fight, x, y, rec } } }. nil with fewer
+-- than two points (there is no route to draw).
+function Fights.MapPoints(f)
+    local count, best, bestN = {}, nil, 0
+    for _, r in ipairs(f.records) do
+        local p = r.pos
+        if p and p.map and p.x and p.y then
+            count[p.map] = (count[p.map] or 0) + 1
+            if count[p.map] > bestN then best, bestN = p.map, count[p.map] end
+        end
+    end
+    if bestN < 2 then return nil end
+    local points = {}
+    for i, r in ipairs(f.records) do
+        local p = r.pos
+        if p and p.map == best and p.x and p.y then
+            points[#points + 1] = { i = i, x = p.x, y = p.y, rec = r }
+        end
+    end
+    return { map = best, points = points }
+end
+
+-- How to frame the points in a view of viewW x viewH: the map art is layerW x layerH
+-- pixels and the points are fractions of it. Returns the scale (view pixels per art
+-- pixel) and the art pixel at the view's top left corner. The view keeps a margin
+-- around the points and never zooms in closer than a seventh of the map's width.
+-- It stays on the map when it can; a route longer than the view's shape allows is
+-- shown whole, centred, with the background past the map's edge.
+function Fights.MapView(points, layerW, layerH, viewW, viewH)
+    local minX, maxX, minY, maxY = 1, 0, 1, 0
+    for _, p in ipairs(points) do
+        if p.x < minX then minX = p.x end
+        if p.x > maxX then maxX = p.x end
+        if p.y < minY then minY = p.y end
+        if p.y > maxY then maxY = p.y end
+    end
+    local x0, x1, y0, y1 = minX * layerW, maxX * layerW, minY * layerH, maxY * layerH
+    local shape = viewW / viewH
+    local w = math.max((x1 - x0) * 1.3, layerW / 7)
+    local h = math.max((y1 - y0) * 1.3, layerW / 7 / shape)
+    if w / h < shape then w = h * shape else h = w / shape end
+    local ox, oy
+    if w <= layerW then ox = math.max(0, math.min(layerW - w, (x0 + x1) / 2 - w / 2))
+    else ox = (layerW - w) / 2 end
+    if h <= layerH then oy = math.max(0, math.min(layerH - h, (y0 + y1) / 2 - h / 2))
+    else oy = (layerH - h) / 2 end
+    return viewW / w, ox, oy
+end
+
+-- A copy of a fight with made-up positions around `spot`, to preview the map
+-- (/btally fight test). Nothing is saved: the copy has its own record tables.
+function Fights.WithTestPositions(f, spot)
+    local copy = {}
+    for k, v in pairs(f) do copy[k] = v end
+    copy.records, copy.test = {}, true
+    local x, y = spot.x, spot.y
+    for i, r in ipairs(f.records) do
+        local rc = {}
+        for k, v in pairs(r) do rc[k] = v end
+        -- A wandering path: each step up to about 1.5% of the map.
+        x = math.max(0.02, math.min(0.98, x + (math.random() - 0.5) * 0.03))
+        y = math.max(0.02, math.min(0.98, y + (math.random() - 0.5) * 0.03))
+        rc.pos = { map = spot.map, x = x, y = y }
+        copy.records[i] = rc
+    end
+    return copy
+end
+
 -- Your most recent fight, or nil.
 function Fights.Latest()
     local list = mine()

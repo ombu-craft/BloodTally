@@ -110,7 +110,7 @@ SlashCmdList.BLOODTALLY = function(input)
     elseif cmd == "welcome" then
         KB.Intro.Show("welcome")
     elseif cmd == "fight" then
-        KB.FightCard.ShowLatest()
+        if rest == "test" then KB.FightCard.ShowTest() else KB.FightCard.ShowLatest() end
     elseif cmd == "news" then
         KB.Intro.Show("news")
     elseif cmd == "options" or cmd == "config" then

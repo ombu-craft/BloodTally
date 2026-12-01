@@ -1,8 +1,8 @@
 local ADDON, KB = ...
 
 -- The fight card: one encounter (see Fights.lua) as a picture to share. Result,
--- rivals, the run of kills and deaths, the tags it earned and, on demand, the
--- history record by record. A rival or a record that was not really part of the
+-- rivals, the run of kills and deaths, the tags it earned and, on demand, a map
+-- with the route (UI/FightMap.lua) and the history record by record. A rival or a record that was not really part of the
 -- fight can be removed (from the fight only, never from My records). Two buttons at
 -- the bottom: post a line to the guild chat, or take a screenshot of the card
 -- without its controls.
@@ -26,6 +26,8 @@ local CONTROLS_H = 74                    -- history link + buttons + margins at 
 local frame, current
 local shooting = false
 local historyOpen = false       -- kept while the session lasts
+local mapOpen = false           -- same, for the map with the route
+local MAP_H = 220
 
 local function classColor(class)
     local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
@@ -413,28 +415,42 @@ function FightCard.Show(fight)
         y = y - 22 - 14
     end
 
+    -- The map with the route, when open and the fight has positions (0.14.0 on).
+    local hasMap = KB.Fights.MapPoints(fight) ~= nil
+    if mapOpen and hasMap and KB.FightMap.Build(f, fight, 30, y, W - 60, MAP_H) then
+        y = y - MAP_H - 12
+    end
+
     -- Controls, anchored to the bottom so they follow the edge while the card is
-    -- stretched: the history link, then the two buttons.
-    local toggle = Fancy.textLink(f,
+    -- stretched: a row of links (map, history, restore), then the two buttons.
+    local links = {}
+    if hasMap then
+        links[#links + 1] = Fancy.textLink(f, mapOpen and L.fight_map_hide or L.fight_map_show, function()
+            mapOpen = not mapOpen
+            FightCard.Show(current)
+        end)
+    end
+    links[#links + 1] = Fancy.textLink(f,
         historyOpen and L.fight_history_hide or L.fight_history_show:format(#fight.records),
         function()
             historyOpen = not historyOpen
             FightCard.Show(current)
         end)
-    toggle:SetPoint("BOTTOM", 0, 56)
-    f.controls[#f.controls + 1] = toggle
-
-    -- Next to it, when something was removed by hand from this fight: undo it all.
+    -- When something was removed by hand from this fight: undo it all.
     local removed = fight.removed and #fight.removed or 0
     if removed > 0 then
-        local restoreLink = Fancy.textLink(f, L.fight_restore:format(removed), function()
+        links[#links + 1] = Fancy.textLink(f, L.fight_restore:format(removed), function()
             KB.Fights.Restore(fight)
             FightCard.Show(KB.Fights.For(fight.records[1]) or fight)
         end)
-        toggle:ClearAllPoints()
-        toggle:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -12, 56)
-        restoreLink:SetPoint("BOTTOMLEFT", f, "BOTTOM", 12, 56)
-        f.controls[#f.controls + 1] = restoreLink
+    end
+    local linksW = (#links - 1) * 22
+    for _, link in ipairs(links) do linksW = linksW + link:GetWidth() end
+    local linkX = math.floor((W - linksW) / 2)
+    for _, link in ipairs(links) do
+        link:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", linkX, 56)
+        linkX = linkX + link:GetWidth() + 22
+        f.controls[#f.controls + 1] = link
     end
     local shareBtn = Fancy.redButton(f, L.fight_share_btn, 190, 30)
     shareBtn:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -6, 18)
@@ -510,6 +526,19 @@ function FightCard.Show(fight)
     end
 
     f:Show()
+end
+
+-- /btally fight test: the latest fight with made-up positions around where you
+-- stand, to see the map without waiting for a fight recorded with positions.
+-- Nothing is saved; removing rivals or records does nothing lasting on this copy.
+function FightCard.ShowTest()
+    local fight = KB.Fights.Latest()
+    if not fight then KB.print(KB.L.fight_none) return end
+    local spot = KB.PlayerSpot()
+    if not (spot and spot.map) then KB.print(KB.L.fight_test_nopos) return end
+    mapOpen = true
+    FightCard.Show(KB.Fights.WithTestPositions(fight, spot))
+    KB.print(KB.L.fight_test_note)
 end
 
 -- /btally fight: the card of your most recent fight.
