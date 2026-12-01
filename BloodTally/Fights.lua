@@ -105,6 +105,21 @@ local function build(list, first, last)
     return f
 end
 
+-- A fight does not end with someone who just walked in: true when the record at
+-- `last` is a death to a player who appears nowhere else in the fight. If the fight
+-- has a kill with no victim identified, that could have been them, so it stays.
+local function intruderDeath(list, first, last)
+    local r = list[last]
+    local guid = r.type == "death" and r.other and r.other.guid
+    if not guid then return false end
+    for i = first, last - 1 do
+        local g = list[i].other and list[i].other.guid
+        if g == guid then return false end
+        if not g and list[i].type == "kill" then return false end
+    end
+    return true
+end
+
 -- The fight `rec` belongs to, or nil when it was a lone kill or death.
 function Fights.For(rec)
     if not (rec and (rec.type == "kill" or rec.type == "death") and rec.context == "world") then return nil end
@@ -117,7 +132,8 @@ function Fights.For(rec)
     local first, last = i, i
     while first > 1 and linked(list[first - 1], list[first]) do first = first - 1 end
     while last < #list and linked(list[last], list[last + 1]) do last = last + 1 end
-    if first == last then return nil end
+    while last > first and intruderDeath(list, first, last) do last = last - 1 end
+    if first == last or i > last then return nil end
     return build(list, first, last)
 end
 
