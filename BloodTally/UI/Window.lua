@@ -1,7 +1,8 @@
 local ADDON, KB = ...
 local L = KB.L
 
--- Main window: summary cards, then two views (My Records / Leaderboard).
+-- Main window: summary cards, then one view per tab (My Records, Fights, Vendettas,
+-- Leaderboard, Settings).
 -- All visible text comes from KB.L (see Locale/). Column and filter labels are
 -- stored as keys and resolved when drawn, so a language change just rebuilds.
 
@@ -45,12 +46,15 @@ local vRows, vHeaders, vFilterButtons, vCount, vEmpty, vDetailTitle, vDetailBody
 local settingsRefreshers = {}   -- functions that sync the Settings widgets with the saved settings
 local resetArmed = false        -- "Delete all records" waits for a second click
 local boardRows, boardHeaders, periodButtons, boardCount, boardEmpty, boardNote, shareButton
+local viewFights
+local fv = {}                   -- widgets of the Fights view
 local state = {
     tab = "records",
     filter = "all", text = "", offset = 0, selected = nil, list = {},
     sortKey = "date", sortDesc = true,
     period = "all", bOffset = 0, bSortKey = "kills", bSortDesc = true,
     vFilter = "active", vOffset = 0, vSel = nil,
+    fFilter = "all", fOffset = 0, fSortKey = "date", fSortDesc = true,
 }
 
 -- Small drawing helpers -------------------------------------------------------
@@ -463,6 +467,158 @@ local function refreshBoard()
     end
 end
 
+-- Fights view -----------------------------------------------------------------------
+-- One row per fight (see Fights.lua), newest first; a click opens its card.
+
+local FCOLS = {
+    { key = "date",   label = "col_when",    w = 78 },
+    { key = "result", label = "fcol_result", w = 76 },
+    { key = "score",  label = "fcol_score",  w = 52 },
+    { key = "rivals", label = "fcol_rivals", w = 170 },
+    { key = "zone",   label = "col_zone",    w = 126 },
+    { key = "length", label = "fcol_length", w = 58 },
+    { key = "tags",   label = "fcol_tags",   w = 164 },
+}
+local FFILTERS = {
+    { key = "all",  label = "filter_all" },
+    { key = "win",  label = "ffilter_won" },
+    { key = "loss", label = "ffilter_lost" },
+    { key = "draw", label = "ffilter_draw" },
+}
+
+local function fightColor(f)
+    if f.domination then return C.gold end
+    if f.result == "win" then return C.kill end
+    if f.result == "loss" then return C.death end
+    return C.muted
+end
+
+local function fightScore(f)
+    return colored(tostring(f.kills), C.kill) .. colored(" - ", C.muted) .. colored(tostring(f.deaths), C.death)
+end
+
+-- The first `n` rivals in their class colours, then "+N".
+local function fightRivals(f, n)
+    local names = {}
+    for i, opp in ipairs(f.opponents) do
+        if i > n then names[#names + 1] = colored("+" .. (#f.opponents - n), C.muted) break end
+        names[#names + 1] = colored(opp.name or L.unknown, classColor(opp.class))
+    end
+    return table.concat(names, ", ")
+end
+
+local function fightTags(f)
+    local tags = {}
+    for i, tag in ipairs(f.tags) do tags[i] = KB.Fights.TagText(tag) end
+    return table.concat(tags, ", ")
+end
+
+local function fightSortValue(f, key)
+    if key == "result" then return f.kills - f.deaths end
+    if key == "score" then return f.kills end
+    if key == "rivals" then return ((f.opponents[1] and f.opponents[1].name) or ""):lower() end
+    if key == "zone" then return (f.zone or ""):lower() end
+    if key == "length" then return f.finish - f.start end
+    if key == "tags" then return #f.tags end
+    return f.finish
+end
+
+local function fightTooltip(row)
+    local f = row.fight
+    if not f then return end
+    local c = fightColor(f)
+    GameTooltip:SetOwner(row, "ANCHOR_CURSOR")
+    GameTooltip:AddDoubleLine(KB.Fights.Title(f), f.kills .. " - " .. f.deaths, c[1], c[2], c[3], c[1], c[2], c[3])
+    GameTooltip:AddLine(f.zone or "?", 1, 1, 1)
+    GameTooltip:AddLine(date("%d/%m/%Y  %H:%M", f.start) .. " - " .. date("%H:%M", f.finish)
+        .. "  (" .. L.fight_minutes:format(KB.Fights.Minutes(f)) .. ")", 0.7, 0.7, 0.7)
+    GameTooltip:AddLine(" ")
+    for i, opp in ipairs(f.opponents) do
+        if i > 8 then
+            GameTooltip:AddLine(L.fight_more:format(#f.opponents - 8), 0.7, 0.7, 0.7)
+            break
+        end
+        local oc = classColor(opp.class)
+        -- opp.kills: times you killed them; opp.deaths: times they killed you.
+        GameTooltip:AddDoubleLine(opp.name or L.unknown, opp.kills .. " - " .. opp.deaths,
+            oc[1], oc[2], oc[3], 1, 1, 1)
+    end
+    if #f.tags > 0 then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(fightTags(f), 1, 0.82, 0)
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(L.fights_click, 0.5, 0.8, 0.5)
+    GameTooltip:Show()
+end
+
+local function refreshFights()
+    local every = KB.Fights.All()
+    local won, lost, drawn = 0, 0, 0
+    local list = {}
+    for _, f in ipairs(every) do
+        if f.result == "win" then won = won + 1
+        elseif f.result == "loss" then lost = lost + 1
+        else drawn = drawn + 1 end
+        if state.fFilter == "all" or f.result == state.fFilter then list[#list + 1] = f end
+    end
+
+    -- Fights.All is already newest first.
+    local key, desc = state.fSortKey, state.fSortDesc
+    if key ~= "date" or not desc then
+        table.sort(list, function(a, b)
+            local va, vb = fightSortValue(a, key), fightSortValue(b, key)
+            if va == vb then return a.finish > b.finish end
+            if desc then return va > vb end
+            return va < vb
+        end)
+    end
+
+    local maxOffset = math.max(0, #list - ROWS)
+    state.fOffset = math.max(0, math.min(state.fOffset, maxOffset))
+
+    for i = 1, ROWS do
+        local f = list[state.fOffset + i]
+        local row = fv.rows[i]
+        row.fight = f
+        if f then
+            local c = fightColor(f)
+            paint(row.bar, c, 1)
+            row.cols.date:SetText(ago(f.finish))
+            row.cols.result:SetText(colored(KB.Fights.Title(f), c))
+            row.cols.score:SetText(fightScore(f))
+            row.cols.rivals:SetText(fightRivals(f, 3))
+            row.cols.zone:SetText(f.zone or "-")
+            row.cols.length:SetText(L.fight_minutes:format(KB.Fights.Minutes(f)))
+            row.cols.tags:SetText(#f.tags > 0 and fightTags(f) or colored("-", C.muted))
+            row:Show()
+        else
+            row:Hide()
+        end
+    end
+
+    fv.empty:SetShown(#list == 0)
+    fv.empty:SetText(#every == 0 and L.fights_empty or L.fights_empty_filter)
+    if #list == 0 then
+        fv.count:SetText("")
+    else
+        fv.count:SetText(L.count_range:format(
+            state.fOffset + 1, math.min(state.fOffset + ROWS, #list), #list)
+            .. "  (" .. L.wheel_hint .. ")")
+    end
+    fv.summary:SetText(#every > 0 and L.fights_summary:format(#every,
+        colored(tostring(won), C.kill), colored(tostring(lost), C.death), colored(tostring(drawn), C.text)) or "")
+
+    for _, fb in ipairs(fv.filterButtons) do fb.button:SetActive(fb.key == state.fFilter) end
+    for _, h in ipairs(fv.headers) do
+        local arrow = ""
+        if h.key == state.fSortKey then arrow = state.fSortDesc and "  v" or "  ^" end
+        h.text:SetText(L[h.label] .. arrow)
+        local c = (h.key == state.fSortKey) and C.text or C.muted
+        h.text:SetTextColor(c[1], c[2], c[3])
+    end
+end
+
 -- Vendettas view -----------------------------------------------------------------
 
 local VCOLS = {
@@ -574,12 +730,15 @@ local function refresh()
     if not frame then return end
     updateCards()
     viewRecords:SetShown(state.tab == "records")
+    viewFights:SetShown(state.tab == "fights")
     viewVendettas:SetShown(state.tab == "vendettas")
     viewBoard:SetShown(state.tab == "board")
     viewSettings:SetShown(state.tab == "settings")
     for _, t in ipairs(tabButtons) do t.button:SetActive(t.key == state.tab) end
     if state.tab == "records" then
         refreshRecords()
+    elseif state.tab == "fights" then
+        refreshFights()
     elseif state.tab == "vendettas" then
         refreshVendettas()
     elseif state.tab == "board" then
@@ -609,6 +768,7 @@ local function createFrame()
 
     tabButtons = T.tabs(f, bar, {
         { key = "records", label = L.tab_records },
+        { key = "fights", label = L.tab_fights },
         { key = "vendettas", label = L.tab_vendettas },
         { key = "board",   label = L.tab_board },
         { key = "settings", label = L.tab_settings },
@@ -1059,6 +1219,100 @@ local function createBoard(v)
     boardNote:SetWidth(WIDTH - 40)
 end
 
+local function createFights(v)
+    -- Top row: result filter on the left, the overall tally on the right.
+    fv.filterButtons = {}
+    for i, flt in ipairs(FFILTERS) do
+        local b = newButton(v, L[flt.label], 90, 24)
+        b:SetPoint("TOPLEFT", 14 + (i - 1) * 96, -108)
+        b:SetScript("OnClick", function()
+            state.fFilter = flt.key
+            state.fOffset = 0
+            refresh()
+        end)
+        fv.filterButtons[#fv.filterButtons + 1] = { key = flt.key, button = b }
+    end
+
+    fv.summary = newFS(v, 12, C.muted, "RIGHT")
+    fv.summary:SetPoint("TOPRIGHT", -18, -114)
+
+    -- Column headers (click to sort)
+    fv.headers = {}
+    local hx = 22
+    for _, col in ipairs(FCOLS) do
+        local b = CreateFrame("Button", nil, v)
+        b:SetSize(col.w, 18)
+        b:SetPoint("TOPLEFT", hx, -138)
+        b.text = newFS(b, 11, C.muted)
+        b.text:SetPoint("LEFT", 0, 0)
+        b.key, b.label = col.key, col.label
+        b:SetScript("OnClick", function()
+            if state.fSortKey == col.key then
+                state.fSortDesc = not state.fSortDesc
+            else
+                state.fSortKey = col.key
+                state.fSortDesc = (col.key ~= "rivals" and col.key ~= "zone")
+            end
+            state.fOffset = 0
+            refresh()
+        end)
+        fv.headers[#fv.headers + 1] = b
+        hx = hx + col.w
+    end
+
+    -- Rows: a click opens the card of that fight.
+    fv.rows = {}
+    for i = 1, ROWS do
+        local row = CreateFrame("Button", nil, v)
+        row:SetSize(WIDTH - 28, ROW_H)
+        row:SetPoint("TOPLEFT", 14, LIST_TOP - (i - 1) * ROW_H)
+
+        local stripe = row:CreateTexture(nil, "BACKGROUND")
+        stripe:SetAllPoints()
+        paint(stripe, { 1, 1, 1 }, (i % 2 == 0) and C.stripeAlpha or 0)
+
+        local hl = row:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        paint(hl, { 1, 1, 1 }, C.hoverAlpha)
+
+        row.bar = row:CreateTexture(nil, "ARTWORK")
+        row.bar:SetPoint("TOPLEFT")
+        row.bar:SetPoint("BOTTOMLEFT")
+        row.bar:SetWidth(3)
+
+        row.cols = {}
+        local x = 8
+        for _, col in ipairs(FCOLS) do
+            local fs = newFS(row, 12, C.text)
+            fs:SetPoint("LEFT", x, 0)
+            fs:SetWidth(col.w - 6)
+            fs:SetWordWrap(false)
+            row.cols[col.key] = fs
+            x = x + col.w
+        end
+
+        row:SetScript("OnClick", function(self)
+            if self.fight then KB.FightCard.Show(self.fight) end
+        end)
+        row:SetScript("OnEnter", fightTooltip)
+        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        fv.rows[i] = row
+    end
+
+    fv.empty = newFS(v, 13, C.muted, "CENTER")
+    fv.empty:SetPoint("TOP", v, "TOP", 0, LIST_TOP - 90)
+    fv.empty:SetWidth(WIDTH - 80)
+    fv.empty:Hide()
+
+    fv.count = newFS(v, 10, C.muted)
+    fv.count:SetPoint("TOPLEFT", 16, LIST_TOP - ROWS * ROW_H - 6)
+
+    fv.note = newFS(v, 12, C.muted)
+    fv.note:SetPoint("TOPLEFT", 16, LIST_TOP - ROWS * ROW_H - 34)
+    fv.note:SetWidth(WIDTH - 40)
+    fv.note:SetText(L.fights_note)
+end
+
 local function createVendettas(v)
     -- Top row: Active/All filter on the left, mark buttons on the right.
     vFilterButtons = {}
@@ -1373,6 +1627,8 @@ local function build()
 
     viewRecords = CreateFrame("Frame", nil, content)
     viewRecords:SetAllPoints(content)
+    viewFights = CreateFrame("Frame", nil, content)
+    viewFights:SetAllPoints(content)
     viewVendettas = CreateFrame("Frame", nil, content)
     viewVendettas:SetAllPoints(content)
     viewBoard = CreateFrame("Frame", nil, content)
@@ -1385,9 +1641,16 @@ local function build()
     createRows(viewRecords)
     createScrollbar(viewRecords)
     createFooter(viewRecords)
+    createFights(viewFights)
     createVendettas(viewVendettas)
     createBoard(viewBoard)
     createSettings(viewSettings)
+
+    viewFights:EnableMouseWheel(true)
+    viewFights:SetScript("OnMouseWheel", function(_, delta)
+        state.fOffset = state.fOffset - delta * 3
+        refresh()
+    end)
 
     viewVendettas:EnableMouseWheel(true)
     viewVendettas:SetScript("OnMouseWheel", function(_, delta)
@@ -1435,6 +1698,14 @@ end
 function Window.OpenSettings()
     if not frame then build() end
     state.tab = "settings"
+    frame:Show()
+    refresh()
+end
+
+-- /btally fights: the window on the Fights tab.
+function Window.OpenFights()
+    if not frame then build() end
+    state.tab = "fights"
     frame:Show()
     refresh()
 end

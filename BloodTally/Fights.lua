@@ -13,7 +13,8 @@ local DOMINATION = 3        -- kills in a row on one player without them killing
 
 -- My open-world kills and deaths, oldest first. Kept until the records change.
 local cache
-local function forget() cache = nil end
+local all, allCount         -- every fight (Fights.All), and the record count it was built from
+local function forget() cache, all = nil, nil end
 KB.Register("RECORD_ADDED", forget)
 KB.Register("RECORDS_RESET", forget)
 
@@ -136,13 +137,11 @@ local function chain(rec)
     return list, first, last
 end
 
--- The fight `rec` belongs to, or nil when it was a lone kill or death. Records the
--- player removed from their fight (rec.noFight) are left out; they stay in My records.
-function Fights.For(rec)
-    if not (rec and (rec.type == "kill" or rec.type == "death") and rec.context == "world") then return nil end
-    if rec.noFight then return nil end
-    local list, first, last = chain(rec)
-    if not list then return nil end
+-- The fight made by the run list[first..last], or nil when fewer than two records
+-- are left. Records the player removed from their fight (rec.noFight) are left out
+-- (they stay in My records), and so is a walk-in killer at the end. Also returns
+-- the records that are in the fight and how many they are.
+local function fromChain(list, first, last)
     local span, removed = {}, {}
     for k = first, last do
         if list[k].noFight then removed[#removed + 1] = list[k]
@@ -151,20 +150,57 @@ function Fights.For(rec)
     local n = #span
     while n > 1 and intruderDeath(span, 1, n) do n = n - 1 end
     if n < 2 then return nil end
+    local f = build(span, 1, n)
+    if not f then return nil end
+    f.removed = removed                         -- taken out by hand; Fights.Restore undoes it
+    return f, span, n
+end
+
+-- The fight `rec` belongs to, or nil when it was a lone kill or death.
+function Fights.For(rec)
+    if not (rec and (rec.type == "kill" or rec.type == "death") and rec.context == "world") then return nil end
+    if rec.noFight then return nil end
+    local list, first, last = chain(rec)
+    if not list then return nil end
+    local f, span, n = fromChain(list, first, last)
+    if not f then return nil end
     for k = 1, n do
-        if span[k] == rec then
-            local f = build(span, 1, n)
-            if f then f.removed = removed end   -- taken out by hand; Fights.Restore undoes it
-            return f
-        end
+        if span[k] == rec then return f end
     end
     return nil
+end
+
+-- Every fight of this character, newest first (the Fights tab of the window). Kept
+-- until the records or the fights change; do not modify the list.
+function Fights.All()
+    local count = #BloodTallyDB.records
+    if all and allCount == count then return all end
+    local list, found = mine(), {}
+    local first = 1
+    while first <= #list do
+        local last = first
+        while last < #list and linked(list[last], list[last + 1]) do last = last + 1 end
+        if last > first then
+            local f = fromChain(list, first, last)
+            if f then found[#found + 1] = f end
+        end
+        first = last + 1
+    end
+    local out = {}
+    for i = #found, 1, -1 do out[#out + 1] = found[i] end
+    all, allCount = out, count
+    return out
+end
+
+local function changed()
+    all = nil
+    KB.Fire("FIGHTS_CHANGED")
 end
 
 -- Puts back everything that was removed by hand from this fight.
 function Fights.Restore(fight)
     for _, r in ipairs(fight.removed or {}) do r.noFight = nil end
-    KB.Fire("FIGHTS_CHANGED")
+    changed()
 end
 
 -- Removing by hand: a rival who was not really part of the fight, or one record.
@@ -173,12 +209,12 @@ function Fights.ExcludeRival(fight, guid)
     for _, r in ipairs(fight.records) do
         if r.other and r.other.guid == guid then r.noFight = true end
     end
-    KB.Fire("FIGHTS_CHANGED")
+    changed()
 end
 
 function Fights.ExcludeRecord(rec)
     rec.noFight = true
-    KB.Fire("FIGHTS_CHANGED")
+    changed()
 end
 
 -- Puts a removed record back, with the other removed records of the same rival.
@@ -192,7 +228,7 @@ function Fights.Include(rec)
         end
     end
     rec.noFight = nil
-    KB.Fire("FIGHTS_CHANGED")
+    changed()
 end
 
 -- The route of a fight on the map -------------------------------------------------

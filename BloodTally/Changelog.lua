@@ -9,6 +9,17 @@ local ADDON, KB = ...
 
 KB.Changelog = {
     {
+        version = "0.15.0", date = { 2026, 12, 2 },
+        items = {
+            { en = "New Fights tab in the window: every fight in a list, with its result, score, rivals, zone, length and tags. Click one to open its card.",
+              es = "Nueva pestaña Peleas en la ventana: todas tus peleas en una lista, con resultado, marcador, rivales, zona, duración y etiquetas. Haz clic en una para abrir su tarjeta.",
+              pt = "Nova aba Lutas na janela: todas as suas lutas em uma lista, com resultado, placar, rivais, zona, duração e marcas. Clique em uma para abrir o cartão." },
+            { en = "Filter the list by won, lost or drawn, and sort it by any column. /btally fights opens it.",
+              es = "Filtra la lista por ganadas, perdidas o empates y ordénala por cualquier columna. /btally fights la abre.",
+              pt = "Filtre a lista por vencidas, perdidas ou empates e ordene por qualquer coluna. /btally fights abre a lista." },
+        },
+    },
+    {
         version = "0.14.0", date = { 2026, 12, 1 },
         items = {
             { en = "The fight card has a map: the zone zoomed to the fight, with a numbered point per kill and death and a line joining them in order.",
