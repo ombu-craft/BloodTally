@@ -9,6 +9,14 @@ local ADDON, KB = ...
 
 KB.Changelog = {
     {
+        version = "0.15.1", date = { 2026, 12, 2 },
+        items = {
+            { en = "Fixed: the X of the window did nothing while in combat (default theme).",
+              es = "Corregido: la X de la ventana no hacía nada en combate (tema por defecto).",
+              pt = "Corrigido: o X da janela não fazia nada em combate (tema padrão)." },
+        },
+    },
+    {
         version = "0.15.0", date = { 2026, 12, 2 },
         items = {
             { en = "New Fights tab in the window: every fight in a list, with its result, score, rivals, zone, length and tags. Click one to open its card.",

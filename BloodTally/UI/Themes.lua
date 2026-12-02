@@ -293,8 +293,14 @@ function blizzard.createWindow(name, width, height)
             tile = true, tileSize = 32, edgeSize = 32,
             insets = { left = 11, right = 12, top = 12, bottom = 11 },
         })
-        local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-        close:SetPoint("TOPRIGHT", -4, -4)
+        f.CloseButton = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+        f.CloseButton:SetPoint("TOPRIGHT", -4, -4)
+    end
+    -- The game's close button hides its window through HideUIPanel, which the client
+    -- does not allow in combat: the X did nothing there. Hide the window directly.
+    local close = f.CloseButton
+    if type(close) == "table" and close.SetScript then
+        close:SetScript("OnClick", function() f:Hide() end)
     end
     setupFrame(f, width, height)
 
